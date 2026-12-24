@@ -64,6 +64,8 @@ Android ne permet pas toujours à une application de choisir la racine `/` du st
 
 ## Structure
 
+Le projet Android est à la **racine du dépôt** (pas de sous-dossier `dsk-explorer/`).
+
 ```text
 .
 ├── app/src/main/java/com/dsk/explorer/
@@ -73,5 +75,8 @@ Android ne permet pas toujours à une application de choisir la racine `/` du st
 ├── app/src/main/res/         # layouts, thème, icônes et chaînes françaises
 ├── .github/workflows/        # compilation GitHub Actions
 ├── gradle/                   # wrapper Gradle
-└── README.md
+├── README.md
+└── GUIDE_STRUCTURE.md        # où placer chaque fichier (guide détaillé)
 ```
+
+Pour savoir **où placer chaque nouveau fichier**, consultez [GUIDE_STRUCTURE.md](GUIDE_STRUCTURE.md).
