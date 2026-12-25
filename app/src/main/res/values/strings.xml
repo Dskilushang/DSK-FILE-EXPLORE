@@ -1,37 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DSK Explorer</string>
+    <string name="app_name">DSK File Explorer</string>
 
-    <string name="open_storage">Ouvrir le stockage</string>
-    <string name="search">Rechercher</string>
-    <string name="search_hint">Rechercher dans le dossier…</string>
-    <string name="new_folder">Nouveau dossier</string>
-    <string name="show_hidden">Afficher les fichiers cachés</string>
-    <string name="hide_hidden">Masquer les fichiers cachés</string>
-    <string name="copy">Copier</string>
-    <string name="cut">Couper</string>
-    <string name="paste">Coller</string>
-    <string name="rename">Renommer</string>
-    <string name="delete">Supprimer</string>
-    <string name="properties">Propriétés</string>
-    <string name="select_all">Tout sélectionner</string>
-    <string name="cancel">Annuler</string>
-    <string name="ok">OK</string>
-    <string name="close">Fermer</string>
+    <!-- Navigation basse -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_files">Fichiers</string>
+    <string name="nav_tools">Outils</string>
+    <string name="nav_network">Réseau</string>
 
-    <string name="empty_no_folder">Appuyez sur « Ouvrir le stockage » pour choisir un dossier à explorer.</string>
-    <string name="empty_folder">Dossier vide.</string>
-    <string name="empty_search">Aucun résultat.</string>
-    <string name="folder">Dossier</string>
-    <string name="file">Fichier</string>
+    <string name="icon_home">🏠</string>
+    <string name="icon_files">📁</string>
+    <string name="icon_tools">🧰</string>
+    <string name="icon_network">📡</string>
+
+    <!-- En-tête -->
+    <string name="header_hidden">Cachés</string>
+    <string name="header_hidden_on">Cachés: ON</string>
+    <string name="header_grid">Grille</string>
+    <string name="header_list">Liste</string>
+    <string name="header_new_folder">+ Dossier</string>
+    <string name="header_search">🔍</string>
+    <string name="header_cancel">Annuler</string>
     <string name="selected_count">%1$d sélectionné(s)</string>
-    <string name="searching">Recherche en cours…</string>
-    <string name="search_results">%1$d résultat(s) — limite de 300 atteinte</string>
-    <string name="search_results_ok">%1$d résultat(s)</string>
 
+    <!-- Accueil -->
+    <string name="storage_internal">Stockage interne</string>
+    <string name="storage_usage">%1$s utilisés sur %2$s</string>
+    <string name="quick_categories">Catégories rapides</string>
+    <string name="folder_allowed">Dossier autorisé</string>
+    <string name="cat_downloads">📦 Téléchargements</string>
+    <string name="cat_images">🖼️ Images</string>
+    <string name="cat_docs">📄 Documents</string>
+    <string name="cat_all">💾 Tous les fichiers</string>
+
+    <!-- Fichiers -->
+    <string name="tabs_add">+ Onglet</string>
+    <string name="tab_default">Stockage</string>
+    <string name="go_up">⬆ Retour</string>
+    <string name="folder_label">Dossier</string>
+    <string name="empty_folder">Dossier vide</string>
+    <string name="empty_no_root">Appuyez sur « Ouvrir le stockage » pour choisir un dossier à explorer.</string>
+    <string name="open_storage">Ouvrir le stockage</string>
+    <string name="no_root_short">Aucun dossier ouvert</string>
+    <string name="item_more">•••</string>
+    <string name="item_checked">✓</string>
+
+    <!-- Barre d'actions -->
+    <string name="action_copy">Copier</string>
+    <string name="action_cut">Couper</string>
+    <string name="action_paste">Coller (%1$d)</string>
+    <string name="action_rename">Renommer</string>
+    <string name="action_trash">Corbeille</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_properties">Propriétés</string>
+
+    <!-- Outils -->
+    <string name="apk_manager">Gestionnaire d\'APK</string>
+    <string name="apk_manager_desc">Sauvegarde des APK installés vers le dossier DSK_APKs.</string>
+    <string name="apk_extract">Extraire un APK</string>
+    <string name="trash_title">Corbeille (%1$d)</string>
+    <string name="trash_empty">Corbeille vide</string>
+    <string name="restore">Restaurer</string>
+    <string name="empty_trash">Vider la corbeille</string>
+    <string name="trash_from">Depuis %1$s</string>
+
+    <!-- Réseau -->
+    <string name="ftp_title">Serveur FTP Wi-Fi</string>
+    <string name="ftp_desc_off">Activez le serveur pour partager vos fichiers sur le réseau local.</string>
+    <string name="ftp_state_off">Désactivé</string>
+    <string name="ftp_state_on">Actif</string>
+    <string name="ftp_unsupported">Le serveur FTP n\'est pas encore implémenté dans cette version.\n\nPourquoi : il demande un serveur réseau complet (sockets, authentification, gestion des transferts) qui n\'existe pas encore dans le projet. Aucun faux bouton n\'a été ajouté : mieux vaut une fonction absente qu\'une fonction qui ment.\n\nVotre appareil : %1$s</string>
+    <string name="ip_address">Adresse IP : %1$s</string>
+    <string name="ip_unknown">non connecté</string>
+
+    <!-- Dialogues -->
     <string name="dialog_new_folder_title">Nouveau dossier</string>
     <string name="dialog_rename_title">Renommer</string>
     <string name="dialog_name_hint">Nom</string>
+    <string name="dialog_search_title">Rechercher</string>
+    <string name="dialog_search_hint">Nom recherché…</string>
     <string name="dialog_delete_title">Supprimer définitivement ?</string>
     <string name="dialog_delete_message">« %1$s » sera supprimé définitivement. Cette action est irréversible.</string>
     <string name="dialog_delete_message_multi">%1$d élément(s) seront supprimés définitivement. Cette action est irréversible.</string>
@@ -41,19 +88,37 @@
     <string name="prop_size">Taille</string>
     <string name="prop_modified">Dernière modification</string>
     <string name="prop_uri">Emplacement</string>
+    <string name="cancel">Annuler</string>
+    <string name="ok">OK</string>
+    <string name="close">Fermer</string>
 
-    <string name="msg_folder_created">Dossier créé.</string>
-    <string name="msg_renamed">Renommé.</string>
-    <string name="msg_deleted">Supprimé.</string>
-    <string name="msg_copied">Copié dans le presse-papiers.</string>
-    <string name="msg_cut">Coupé — prêt à coller.</string>
-    <string name="msg_pasted">Collé.</string>
-    <string name="msg_no_app">Aucune application ne peut ouvrir ce fichier. Affichage des propriétés.</string>
-    <string name="msg_error">Une erreur est survenue.</string>
-    <string name="msg_invalid_name">Nom invalide.</string>
-    <string name="msg_name_exists">Un élément porte déjà ce nom.</string>
-    <string name="msg_no_write">Dossier en lecture seule.</string>
-    <string name="msg_nothing_to_paste">Presse-papiers vide.</string>
+    <!-- Messages -->
+    <string name="msg_folder_created">Dossier créé</string>
+    <string name="msg_create_failed">Création impossible</string>
+    <string name="msg_renamed">Renommé</string>
+    <string name="msg_rename_failed">Renommage impossible</string>
+    <string name="msg_deleted">Supprimé</string>
+    <string name="msg_delete_failed">Suppression impossible</string>
+    <string name="msg_copied">Copié</string>
+    <string name="msg_cut">Prêt à déplacer</string>
+    <string name="msg_pasted">Collé</string>
+    <string name="msg_paste_failed">Collage impossible</string>
+    <string name="msg_trashed">Déplacé dans la corbeille</string>
+    <string name="msg_trash_failed">Déplacement impossible</string>
+    <string name="msg_restored">Fichier restauré</string>
+    <string name="msg_trash_emptied">Corbeille vidée</string>
+    <string name="msg_no_write">Dossier en lecture seule</string>
+    <string name="msg_nothing_to_paste">Presse-papiers vide</string>
+    <string name="msg_select_first">Sélectionnez d\'abord un élément</string>
+    <string name="msg_name_exists">Un élément porte déjà ce nom</string>
+    <string name="msg_invalid_name">Nom invalide</string>
     <string name="msg_permission_lost">Autorisation perdue. Choisissez à nouveau le dossier.</string>
-    <string name="msg_select_first">Sélectionnez d’abord un élément.</string>
+    <string name="msg_error">Une erreur est survenue</string>
+    <string name="msg_no_app">Aucune application ne peut ouvrir ce fichier. Affichage des propriétés.</string>
+    <string name="msg_searching">Recherche en cours…</string>
+    <string name="msg_results">%1$d résultat(s)</string>
+    <string name="msg_results_limit">%1$d résultat(s) — limite de 300 atteinte</string>
+    <string name="msg_search_done">Recherche terminée</string>
+    <string name="msg_no_storage">Choisissez d\'abord un dossier</string>
+    <string name="msg_restore_root">Restauré à la racine du dossier autorisé</string>
 </resources>
