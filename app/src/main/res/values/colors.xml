@@ -18,4 +18,22 @@
     <color name="success_soft">#2922C55E</color>
     <color name="overlay">#B3020617</color>
     <color name="toast_bg">#020617</color>
+
+    <!-- Couleurs des tuiles de catégories (comme EX) -->
+    <color name="cat_images">#EF5350</color>
+    <color name="cat_videos">#29B6F6</color>
+    <color name="cat_audio">#AB47BC</color>
+    <color name="cat_apps">#66BB6A</color>
+    <color name="cat_cleaner">#43A047</color>
+    <color name="cat_hidden_media">#4FC3F7</color>
+    <color name="cat_new_files">#FB8C00</color>
+    <color name="cat_archives">#26C6DA</color>
+    <color name="cat_remote">#42A5F5</color>
+    <color name="cat_cloud">#7E57C2</color>
+    <color name="cat_docs">#F9A825</color>
+    <color name="cat_lan">#03A9F4</color>
+    <color name="cat_ftp">#29B6F6</color>
+    <color name="cat_trash">#7986CB</color>
+    <color name="cat_tools">#90A4AE</color>
+    <color name="cat_analyse">#1E88E5</color>
 </resources>

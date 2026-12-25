@@ -64,6 +64,9 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var storageBar: ProgressBar
     private lateinit var storageText: TextView
+    private lateinit var storagePercent: TextView
+    private lateinit var analyserCard: View
+    private lateinit var categoryList: RecyclerView
     private lateinit var homePathText: TextView
 
     private lateinit var tabsContainer: LinearLayout
@@ -157,6 +160,9 @@ class MainActivity : AppCompatActivity() {
 
         storageBar = findViewById(R.id.storageBar)
         storageText = findViewById(R.id.storageText)
+        storagePercent = findViewById(R.id.storagePercent)
+        analyserCard = findViewById(R.id.analyserCard)
+        categoryList = findViewById(R.id.categoryList)
         homePathText = findViewById(R.id.homePathText)
 
         tabsContainer = findViewById(R.id.tabsContainer)
@@ -370,16 +376,157 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupHome() {
         findViewById<TextView>(R.id.homeOpenStorage).setOnClickListener { openStorage() }
-        findViewById<TextView>(R.id.catDownloads).setOnClickListener {
-            openCategory("Download", "Téléchargements", "Downloads")
+        findViewById<View>(R.id.storageCard).setOnClickListener { openRoot() }
+        analyserCard.setOnClickListener { showStorageAnalysis() }
+
+        categoryList.layoutManager = GridLayoutManager(this, 4)
+        categoryList.adapter = CategoryAdapter(buildCategories()) { item ->
+            onCategoryClicked(item)
         }
-        findViewById<TextView>(R.id.catImages).setOnClickListener {
-            openCategory("DCIM", "Pictures", "Images")
+    }
+
+    /** Tuiles de l'accueil, comme dans EX File Explorer. */
+    private fun buildCategories(): List<CategoryItem> = listOf(
+        CategoryItem(getString(R.string.cat_label_images), "🖼️", R.color.cat_images, CategoryKind.IMAGES),
+        CategoryItem(getString(R.string.cat_label_videos), "🎬", R.color.cat_videos, CategoryKind.VIDEOS),
+        CategoryItem(getString(R.string.cat_label_audio), "🎵", R.color.cat_audio, CategoryKind.AUDIO),
+        CategoryItem(getString(R.string.cat_label_apps), "🤖", R.color.cat_apps, CategoryKind.APPS),
+        CategoryItem(getString(R.string.cat_label_cleaner), "🧹", R.color.cat_cleaner, CategoryKind.UNSUPPORTED),
+        CategoryItem(getString(R.string.cat_label_hidden_videos), "🎭", R.color.cat_hidden_media, CategoryKind.UNSUPPORTED),
+        CategoryItem(getString(R.string.cat_label_hidden_images), "🎨", R.color.cat_hidden_media, CategoryKind.UNSUPPORTED),
+        CategoryItem(getString(R.string.cat_label_new_files), "📥", R.color.cat_new_files, CategoryKind.UNSUPPORTED),
+        CategoryItem(getString(R.string.cat_label_archives), "🗜️", R.color.cat_archives, CategoryKind.ARCHIVES),
+        CategoryItem(getString(R.string.cat_label_remote), "📡", R.color.cat_remote, CategoryKind.UNSUPPORTED),
+        CategoryItem(getString(R.string.cat_label_cloud), "☁️", R.color.cat_cloud, CategoryKind.UNSUPPORTED),
+        CategoryItem(getString(R.string.cat_label_docs), "📄", R.color.cat_docs, CategoryKind.DOCUMENTS),
+        CategoryItem(getString(R.string.cat_label_lan), "🌐", R.color.cat_lan, CategoryKind.NETWORK),
+        CategoryItem(getString(R.string.cat_label_ftp), "🔌", R.color.cat_ftp, CategoryKind.NETWORK),
+        CategoryItem(getString(R.string.cat_label_trash), "🗑️", R.color.cat_trash, CategoryKind.TRASH),
+        CategoryItem(getString(R.string.cat_label_tools), "🧰", R.color.cat_tools, CategoryKind.TOOLS)
+    )
+
+    private fun onCategoryClicked(item: CategoryItem) {
+        when (item.kind) {
+            CategoryKind.TRASH -> {
+                refreshTrash()
+                showSection(Section.TOOLS)
+            }
+            CategoryKind.TOOLS -> showSection(Section.TOOLS)
+            CategoryKind.NETWORK -> showSection(Section.NETWORK)
+            CategoryKind.UNSUPPORTED -> AlertDialog.Builder(this)
+                .setTitle(item.label)
+                .setMessage(
+                    getString(R.string.msg_not_available, item.label) + "\n\n" +
+                        "Raison : cette fonction d'EX File Explorer n'a pas d'équivalent " +
+                        "accessible par le Storage Access Framework. Elle sera étudiée " +
+                        "au cas par cas plutôt que simulée."
+                )
+                .setPositiveButton(R.string.close, null)
+                .show()
+            else -> openCategoryType(item.kind, item.label)
         }
-        findViewById<TextView>(R.id.catDocs).setOnClickListener {
-            openCategory("Documents", "Docs")
+    }
+
+    /** Analyse le dossier courant et n'affiche que les fichiers d'un type. */
+    private fun openCategoryType(kind: CategoryKind, title: String) {
+        val start = currentDir() ?: rootDir
+        if (start == null) {
+            openStorage()
+            return
         }
-        findViewById<TextView>(R.id.catAll).setOnClickListener { openRoot() }
+        toastMsg(getString(R.string.msg_scan_category))
+
+        Thread {
+            val matches = ArrayList<FileEntry>()
+            val queue = ArrayDeque<DocumentFile>()
+            queue.addLast(start)
+            var visited = 0
+
+            while (queue.isNotEmpty() && matches.size < Limits.MAX_RESULTS) {
+                val dir = queue.removeFirst()
+                visited++
+                if (visited > Limits.MAX_DIRECTORIES) break
+
+                val children = try {
+                    dir.listFiles()
+                } catch (e: Exception) {
+                    emptyArray<DocumentFile>()
+                }
+
+                for (child in children) {
+                    if (child.isDirectory) {
+                        queue.addLast(child)
+                        continue
+                    }
+                    val name = child.name ?: continue
+                    if (name.startsWith(".") && !showHidden) continue
+                    if (matchesCategory(kind, name)) {
+                        matches.add(toEntry(child))
+                        if (matches.size >= Limits.MAX_RESULTS) break
+                    }
+                }
+            }
+
+            runOnUiThread {
+                showSection(Section.FILES)
+                adapter.clearSelection()
+                adapter.submit(matches)
+                pathText.text = title + " — " + matches.size
+                btnGoUp.visibility = View.GONE
+                if (matches.isEmpty()) {
+                    showEmpty(getString(R.string.msg_results, 0), withButton = false)
+                } else {
+                    showEmpty(null, withButton = false)
+                }
+                updateHeader()
+            }
+        }.start()
+    }
+
+    private fun matchesCategory(kind: CategoryKind, name: String): Boolean {
+        val lower = name.lowercase(Locale.FRANCE)
+        return when (kind) {
+            CategoryKind.IMAGES -> listOf(".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp")
+                .any { lower.endsWith(it) }
+            CategoryKind.VIDEOS -> listOf(".mp4", ".mkv", ".avi", ".mov", ".3gp", ".webm")
+                .any { lower.endsWith(it) }
+            CategoryKind.AUDIO -> listOf(".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac")
+                .any { lower.endsWith(it) }
+            CategoryKind.APPS -> lower.endsWith(".apk")
+            CategoryKind.DOCUMENTS -> listOf(
+                ".pdf", ".doc", ".docx", ".txt", ".md", ".xls", ".xlsx",
+                ".ppt", ".pptx", ".csv"
+            ).any { lower.endsWith(it) }
+            CategoryKind.ARCHIVES -> listOf(".zip", ".rar", ".7z", ".tar", ".gz")
+                .any { lower.endsWith(it) }
+            else -> false
+        }
+    }
+
+    /** Analyseur de fichiers : chiffres réels du stockage interne. */
+    private fun showStorageAnalysis() {
+        val message = try {
+            val stat = StatFs(Environment.getDataDirectory().absolutePath)
+            val total = stat.blockCountLong * stat.blockSizeLong
+            val free = stat.availableBlocksLong * stat.blockSizeLong
+            val used = (total - free).coerceAtLeast(0L)
+            val percent = if (total > 0L) ((used * 100L) / total).toInt() else 0
+            getString(
+                R.string.analyser_dialog,
+                FileAdapter.formatSize(used),
+                FileAdapter.formatSize(free),
+                FileAdapter.formatSize(total),
+                percent
+            )
+        } catch (e: Exception) {
+            getString(R.string.msg_error)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.analyser_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.close, null)
+            .show()
     }
 
     private fun refreshStorage() {
@@ -390,6 +537,7 @@ class MainActivity : AppCompatActivity() {
             val used = (total - free).coerceAtLeast(0L)
             val percent = if (total > 0L) ((used * 100L) / total).toInt() else 0
             storageBar.progress = percent
+            storagePercent.text = percent.toString() + " %"
             storageText.text = getString(
                 R.string.storage_usage,
                 FileAdapter.formatSize(used),

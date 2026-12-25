@@ -59,3 +59,17 @@ object Limits {
     /** Dossier de corbeille créé à la racine du dossier autorisé. */
     const val TRASH_DIR = ".corbeille"
 }
+
+/** Type de catégorie affichée sur l'accueil (comme dans EX File Explorer). */
+enum class CategoryKind {
+    IMAGES, VIDEOS, AUDIO, APPS, DOCUMENTS, ARCHIVES,
+    TRASH, TOOLS, NETWORK, UNSUPPORTED
+}
+
+/** Une tuile de la grille « Catégories » de l'accueil. */
+data class CategoryItem(
+    val label: String,
+    val emoji: String,
+    val colorRes: Int,
+    val kind: CategoryKind
+)

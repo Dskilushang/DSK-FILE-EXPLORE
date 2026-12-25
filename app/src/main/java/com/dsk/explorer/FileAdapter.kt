@@ -1,9 +1,11 @@
 package com.dsk.explorer
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -196,6 +198,39 @@ class TrashAdapter(
                 FileAdapter.formatSize(entry.size)
             }
             restore.setOnClickListener { onRestore(entry) }
+        }
+    }
+}
+
+/** Grille de catégories de l'accueil (Images, Vidéos, Audio, APP, …). */
+class CategoryAdapter(
+    private val items: List<CategoryItem>,
+    private val onClick: (CategoryItem) -> Unit
+) : RecyclerView.Adapter<CategoryAdapter.Holder>() {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_category, parent, false)
+        return Holder(view)
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        holder.bind(items[position])
+    }
+
+    inner class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        private val icon: TextView = view.findViewById(R.id.catIcon)
+        private val label: TextView = view.findViewById(R.id.catLabel)
+
+        fun bind(item: CategoryItem) {
+            icon.text = item.emoji
+            icon.backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(itemView.context, item.colorRes)
+            )
+            label.text = item.label
+            itemView.setOnClickListener { onClick(item) }
         }
     }
 }

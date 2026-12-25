@@ -18,6 +18,10 @@ L'interface reprend celle du prototype `prototype/explor.html` :
 | Barre d'actions Copier / Couper / Coller / Renommer | Idem, plus Corbeille, Supprimer, Propriétés |
 | Corbeille avec « Restaurer » | Dossier `.corbeille` réel à la racine autorisée |
 
+## Feuille de route
+
+Voir [ROADMAP.md](ROADMAP.md) : comparaison fonction par fonction avec EX File Explorer, avec ce qui est fait, ce qui est faisable et ce qui est impossible sans root.
+
 ## Fonctionnalités incluses
 
 - navigation réelle dans un dossier autorisé par Android, par onglets ;
@@ -31,6 +35,8 @@ L'interface reprend celle du prototype `prototype/explor.html` :
 - affichage en liste ou en grille ;
 - affichage/masquage des fichiers commençant par un point ;
 - tri dossiers d'abord, puis nom ;
+- accueil avec cartes Stockage / Analyseur et 16 tuiles de catégories ;
+- catégories réelles par type : Images, Vidéos, Audio, APP, Documents, Compressé ;
 - conservation de l'autorisation de dossier entre les lancements lorsque le fournisseur Android la propose.
 
 ## Technologies et configuration

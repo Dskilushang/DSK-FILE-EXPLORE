@@ -121,4 +121,30 @@
     <string name="msg_search_done">Recherche terminée</string>
     <string name="msg_no_storage">Choisissez d\'abord un dossier</string>
     <string name="msg_restore_root">Restauré à la racine du dossier autorisé</string>
+
+    <!-- Accueil type EX -->
+    <string name="categories_title">Catégories</string>
+    <string name="analyser_title">Analyseur de fichiers</string>
+    <string name="analyser_sub">Voir le détail du stockage</string>
+    <string name="analyser_dialog">Stockage interne\n\nUtilisé : %1$s\nLibre : %2$s\nTotal : %3$s\n\nOccupation : %4$d %%</string>
+
+    <string name="cat_label_images">Images</string>
+    <string name="cat_label_videos">Vidéos</string>
+    <string name="cat_label_audio">Audio</string>
+    <string name="cat_label_apps">APP</string>
+    <string name="cat_label_cleaner">Nettoyeur</string>
+    <string name="cat_label_hidden_videos">Vidéos déguisées</string>
+    <string name="cat_label_hidden_images">Images déguisées</string>
+    <string name="cat_label_new_files">Nouveaux fichiers</string>
+    <string name="cat_label_archives">Compressé</string>
+    <string name="cat_label_remote">Gestion accès à distance</string>
+    <string name="cat_label_cloud">Lecteur Cloud</string>
+    <string name="cat_label_docs">Documents</string>
+    <string name="cat_label_lan">Réseau local</string>
+    <string name="cat_label_ftp">FTP</string>
+    <string name="cat_label_trash">Corbeille</string>
+    <string name="cat_label_tools">Tous les outils</string>
+
+    <string name="msg_not_available">%1$s n\'est pas encore disponible dans cette version.</string>
+    <string name="msg_scan_category">Analyse du dossier en cours…</string>
 </resources>
