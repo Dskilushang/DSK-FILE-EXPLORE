@@ -1,551 +1,659 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSK Explorer — maquette de l'interface</title>
-<style>
-  :root{
-    --primary:#1565C0;
-    --primary-dark:#0D47A1;
-    --accent:#42A5F5;
-    --folder:#F9A825;
-    --file:#78909C;
-    --selected:#BBDEFB;
-    --text:#212121;
-    --text2:#616161;
-    --bg:#FAFAFA;
-    --surface:#FFFFFF;
-    --line:#E0E0E0;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{
-    margin:0;background:#ECEFF1;
-    font-family:'Roboto','Segoe UI',system-ui,-apple-system,sans-serif;
-    color:var(--text);
-    display:flex;flex-direction:column;align-items:center;
-    padding:24px 12px 48px;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DSK File Explorer — explor.html</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: #334155;
+      --radius: 12px;
+    }
 
-  /* ---------- bandeau d'avertissement ---------- */
-  .notice{
-    max-width:420px;width:100%;margin-bottom:16px;
-    background:#FFF8E1;border:1px solid #FFE082;border-radius:10px;
-    padding:12px 14px;font-size:14px;line-height:1.5;color:#5D4037;
-  }
-  .notice b{color:#3E2723}
-  .notice span{display:block;margin-top:6px;font-size:13px;color:#6D4C41}
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-  /* ---------- cadre du téléphone ---------- */
-  .phone{
-    width:100%;max-width:392px;
-    height:720px;
-    background:var(--bg);
-    border-radius:26px;
-    box-shadow:0 18px 50px rgba(0,0,0,.28);
-    overflow:hidden;
-    display:flex;flex-direction:column;
-    position:relative;
-  }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 74px;
+    }
 
-  /* ---------- barre d'application ---------- */
-  .appbar{
-    background:var(--primary);
-    color:#fff;
-    padding:12px 14px;
-    display:flex;align-items:center;gap:10px;
-    box-shadow:0 2px 6px rgba(0,0,0,.2);
-    flex-shrink:0;
-  }
-  .appbar .titles{flex:1;min-width:0}
-  .appbar .title{font-size:19px;font-weight:600;letter-spacing:.2px}
-  .appbar .subtitle{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .appbar button{
-    background:transparent;border:0;color:#fff;font-size:20px;
-    width:36px;height:36px;border-radius:50%;cursor:pointer;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .appbar button:hover{background:rgba(255,255,255,.18)}
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
 
-  /* barre de sélection */
-  .appbar.selecting{background:var(--primary-dark)}
-  .actions{
-    display:none;gap:2px;flex-wrap:nowrap;overflow-x:auto;
-  }
-  .appbar.selecting .actions{display:flex}
-  .appbar.selecting .titles{display:none}
-  .actions button{
-    width:auto;padding:0 8px;font-size:12px;border-radius:8px;
-    display:flex;flex-direction:column;align-items:center;gap:2px;height:44px;
-  }
-  .actions .ico{font-size:16px;line-height:1}
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-  /* ---------- recherche ---------- */
-  .searchwrap{
-    padding:10px 12px;background:var(--surface);
-    border-bottom:1px solid var(--line);flex-shrink:0;
-  }
-  .searchbox{
-    display:flex;align-items:center;gap:8px;
-    background:#F1F3F4;border-radius:22px;padding:8px 14px;
-  }
-  .searchbox input{
-    border:0;background:transparent;outline:none;flex:1;
-    font-size:14px;font-family:inherit;color:var(--text);
-  }
-  .searchbox input::placeholder{color:#9E9E9E}
-  .searchbox .glass{color:#757575;font-size:15px}
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
 
-  /* ---------- fil d'ariane ---------- */
-  .path{
-    padding:8px 14px;font-size:12px;color:var(--text2);
-    background:var(--surface);border-bottom:1px solid var(--line);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;
-  }
-  .path b{color:var(--primary);font-weight:600}
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
-  /* ---------- liste ---------- */
-  .list{flex:1;overflow-y:auto;padding:6px 0 10px}
-  .row{
-    display:flex;align-items:center;gap:12px;
-    padding:11px 14px;cursor:pointer;
-    border-bottom:1px solid #F0F0F0;
-  }
-  .row:hover{background:#F5F7F9}
-  .row.selected{background:var(--selected)}
-  .row .icon{
-    width:38px;height:38px;flex-shrink:0;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .row .icon svg{width:34px;height:34px}
-  .row .meta{flex:1;min-width:0}
-  .row .name{
-    font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  }
-  .row .sub{
-    font-size:12px;color:var(--text2);margin-top:2px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  }
-  .row .check{
-    width:22px;height:22px;border-radius:50%;
-    border:2px solid #B0BEC5;flex-shrink:0;
-    display:none;align-items:center;justify-content:center;
-    font-size:13px;color:#fff;
-  }
-  body.selecting .row .check{display:flex}
-  .row.selected .check{background:var(--primary);border-color:var(--primary)}
+    button:hover { background: var(--surface-2); }
+    button.primary { background: var(--primary); border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { background: rgba(239, 68, 68, 0.16); border-color: var(--danger); color: #fecaca; }
 
-  /* ---------- état vide ---------- */
-  .empty{
-    flex:1;display:none;flex-direction:column;
-    align-items:center;justify-content:center;
-    padding:32px 28px;text-align:center;gap:18px;
-  }
-  .empty.show{display:flex}
-  .empty .big{font-size:54px;opacity:.35}
-  .empty p{font-size:14px;color:var(--text2);line-height:1.55;margin:0}
-  .btn-primary{
-    background:var(--primary);color:#fff;border:0;border-radius:24px;
-    padding:12px 26px;font-size:14px;font-weight:600;font-family:inherit;
-    cursor:pointer;box-shadow:0 3px 10px rgba(21,101,192,.35);
-  }
-  .btn-primary:hover{background:var(--primary-dark)}
+    main {
+      flex: 1;
+      padding: 14px;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+    }
 
-  /* ---------- menu déroulant ---------- */
-  .menu{
-    position:absolute;top:56px;right:10px;z-index:30;
-    background:var(--surface);border-radius:10px;min-width:236px;
-    box-shadow:0 8px 26px rgba(0,0,0,.24);
-    overflow:hidden;display:none;
-  }
-  .menu.show{display:block}
-  .menu button{
-    display:flex;align-items:center;gap:12px;width:100%;
-    background:transparent;border:0;text-align:left;
-    padding:13px 18px;font-size:14px;font-family:inherit;
-    color:var(--text);cursor:pointer;
-  }
-  .menu button:hover{background:#F1F3F4}
-  .menu .mi{width:20px;text-align:center;color:var(--text2)}
-  .menu .sep{height:1px;background:var(--line);margin:4px 0}
-  .menu .tick{margin-left:auto;color:var(--primary);font-size:14px}
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
 
-  /* ---------- boîte de dialogue ---------- */
-  .overlay{
-    position:absolute;inset:0;background:rgba(0,0,0,.45);
-    display:none;align-items:center;justify-content:center;z-index:40;padding:22px;
-  }
-  .overlay.show{display:flex}
-  .dialog{
-    background:var(--surface);border-radius:14px;width:100%;
-    padding:20px;box-shadow:0 12px 34px rgba(0,0,0,.3);
-  }
-  .dialog h3{margin:0 0 14px;font-size:17px;font-weight:600}
-  .dialog label{
-    display:block;font-size:12px;color:var(--text2);margin-bottom:5px;
-  }
-  .dialog input{
-    width:100%;padding:11px 12px;border:1px solid #BDBDBD;border-radius:8px;
-    font-size:14px;font-family:inherit;outline:none;color:var(--text);
-  }
-  .dialog input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(21,101,192,.14)}
-  .dialog .prop{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #F0F0F0;font-size:13px}
-  .dialog .prop:last-of-type{border-bottom:0}
-  .dialog .prop .k{color:var(--text2);width:132px;flex-shrink:0}
-  .dialog .prop .v{flex:1;word-break:break-word}
-  .dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-  .dialog .foot button{
-    background:transparent;border:0;color:var(--primary);font-weight:600;
-    font-size:14px;font-family:inherit;padding:9px 14px;border-radius:8px;cursor:pointer;
-  }
-  .dialog .foot button:hover{background:rgba(21,101,192,.1)}
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
 
-  /* ---------- légende ---------- */
-  .legend{
-    max-width:420px;width:100%;margin-top:18px;background:var(--surface);
-    border-radius:12px;padding:16px 18px;font-size:13px;line-height:1.7;
-    color:var(--text2);box-shadow:0 2px 10px rgba(0,0,0,.08);
-  }
-  .legend h4{margin:0 0 10px;font-size:14px;color:var(--text)}
-  .legend code{
-    background:#F1F3F4;padding:1px 6px;border-radius:4px;
-    font-size:12px;color:#37474F;
-  }
-  .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
-</style>
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8);
+      transition: width 0.25s ease;
+    }
+
+    .grid-cats {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 10px;
+    }
+
+    .cat-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px;
+      text-align: left;
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+
+    .tab-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .tab-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .path-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .file-list.grid-view {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .file-row.selected {
+      border-color: var(--primary);
+      background: rgba(37, 99, 235, 0.18);
+    }
+
+    .file-meta {
+      min-width: 0;
+    }
+
+    .file-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .action-bar {
+      position: fixed;
+      bottom: 62px;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      display: none;
+      gap: 8px;
+      overflow-x: auto;
+    }
+
+    .action-bar.visible { display: flex; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      height: 62px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .bottom-nav button {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .bottom-nav button.active {
+      color: var(--text);
+      background: rgba(37, 99, 235, 0.16);
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #020617;
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      z-index: 50;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+  </style>
 </head>
 <body>
+  <header>
+    <h1 id="headerTitle">DSK File Explorer</h1>
+    <div class="header-actions" id="headerActions"></div>
+  </header>
 
-<div class="notice">
-  <b>Maquette visuelle — pas l'application.</b>
-  Ce fichier HTML sert uniquement à <b>voir et comparer</b> l'interface de l'application Android.
-  Les lignes affichées sont illustratives : l'application réelle n'utilise aucune donnée fictive,
-  elle lit vos vrais fichiers sur le téléphone.
-  <span>À déposer dans le dossier <code>prototype/</code>. Il est exclu de la compilation Android.</span>
-</div>
+  <div class="toast" id="toast"></div>
 
-<div class="phone" id="phone">
+  <main id="app"></main>
 
-  <!-- BARRE D'APPLICATION -->
-  <div class="appbar" id="appbar">
-    <div class="titles">
-      <div class="title">DSK Explorer</div>
-      <div class="subtitle" id="subtitle">Aucun dossier ouvert</div>
-    </div>
-    <div class="actions">
-      <button onclick="toast('Copié dans le presse-papiers.')"><span class="ico">📋</span>Copier</button>
-      <button onclick="toast('Coupé — prêt à coller.')"><span class="ico">✂️</span>Couper</button>
-      <button onclick="toast('Collé.')"><span class="ico">📥</span>Coller</button>
-      <button onclick="openRename()"><span class="ico">✏️</span>Renommer</button>
-      <button onclick="toast('« … » sera supprimé définitivement.')"><span class="ico">🗑️</span>Supprimer</button>
-      <button onclick="openProps()"><span class="ico">ℹ️</span>Propriétés</button>
-    </div>
-    <button title="Tout sélectionner" onclick="selectAll()">☑</button>
-    <button title="Fermer la sélection" onclick="exitSelection()">✕</button>
-    <button title="Menu" id="menuBtn" onclick="toggleMenu(event)">⋮</button>
-  </div>
+  <div class="action-bar" id="actionBar"></div>
 
-  <!-- MENU -->
-  <div class="menu" id="menu">
-    <button onclick="openSearch()"><span class="mi">🔍</span>Rechercher</button>
-    <button onclick="openNewFolder()"><span class="mi">📁</span>Nouveau dossier</button>
-    <div class="sep"></div>
-    <button onclick="toggleHidden()">
-      <span class="mi">👁</span><span id="hiddenLabel">Afficher les fichiers cachés</span>
-      <span class="tick" id="hiddenTick" style="display:none">✓</span>
-    </button>
-    <div class="sep"></div>
-    <button onclick="openStorage()"><span class="mi">📂</span>Ouvrir le stockage</button>
-  </div>
+  <nav class="bottom-nav">
+    <button data-tab="home" class="active"><span>🏠</span><span>Accueil</span></button>
+    <button data-tab="files"><span>📁</span><span>Fichiers</span></button>
+    <button data-tab="tools"><span>🧰</span><span>Outils</span></button>
+    <button data-tab="network"><span>📡</span><span>Réseau</span></button>
+  </nav>
 
-  <!-- RECHERCHE -->
-  <div class="searchwrap">
-    <div class="searchbox">
-      <span class="glass">🔍</span>
-      <input id="searchInput" placeholder="Rechercher dans le dossier…" oninput="filterRows()">
-      <span class="glass" style="cursor:pointer" onclick="clearSearch()">✕</span>
-    </div>
-  </div>
+  <script>
+    const state = {
+      activeTab: 'home',
+      viewMode: 'list',
+      sortBy: 'name',
+      showHidden: false,
+      ftpEnabled: false,
+      ftpUrl: 'ftp://192.168.1.45:2121',
+      selected: new Set(),
+      clipboard: null, // { items, mode: 'copy'|'cut' }
+      trash: [],
+      tabs: [
+        { id: 1, title: 'Stockage', path: '/storage/emulated/0' },
+        { id: 2, title: 'Téléchargements', path: '/storage/emulated/0/Download' }
+      ],
+      activeTabId: 1,
+      fs: {
+        '/storage/emulated/0': [
+          { name: 'Download', type: 'folder', size: 0, date: '2026-12-20' },
+          { name: 'DCIM', type: 'folder', size: 0, date: '2026-12-18' },
+          { name: 'Documents', type: 'folder', size: 0, date: '2026-12-15' },
+          { name: 'Android', type: 'folder', size: 0, date: '2026-12-01' },
+          { name: '.nomedia', type: 'file', size: 0, date: '2026-11-10', hidden: true },
+          { name: 'notes.txt', type: 'file', size: 4200, date: '2026-12-22', content: 'Notes DSK File Explorer' }
+        ],
+        '/storage/emulated/0/Download': [
+          { name: 'dsk-file-explorer-github.zip', type: 'archive', size: 15336, date: '2026-12-24' },
+          { name: 'app-debug.apk', type: 'apk', size: 9450000, date: '2026-12-25' }
+        ],
+        '/storage/emulated/0/DCIM': [
+          { name: 'photo_01.jpg', type: 'image', size: 2450000, date: '2026-12-19' }
+        ],
+        '/storage/emulated/0/Documents': [
+          { name: 'rapport.pdf', type: 'doc', size: 812000, date: '2026-12-14' }
+        ],
+        '/storage/emulated/0/Android': [
+          { name: 'data', type: 'folder', size: 0, date: '2026-12-01' }
+        ],
+        '/storage/emulated/0/Android/data': []
+      }
+    };
 
-  <!-- FIL D'ARIANE -->
-  <div class="path" id="path"><b>Stockage</b> / Téléchargements</div>
+    const $ = (s) => document.querySelector(s);
+    const toast = (msg) => {
+      const el = $('#toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    };
 
-  <!-- LISTE DES FICHIERS -->
-  <div class="list" id="list">
-    <div class="row" data-name="Documents" data-type="folder" data-size="—" data-date="22/12/2026 14:08" onclick="rowClick(this,event)">
-      <div class="icon">
-        <svg viewBox="0 0 24 24" fill="#F9A825"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-      </div>
-      <div class="meta"><div class="name">Documents</div><div class="sub">Dossier</div></div>
-      <div class="check">✓</div>
-    </div>
+    const formatSize = (bytes) => {
+      if (!bytes) return '0 o';
+      const units = ['o', 'Ko', 'Mo', 'Go'];
+      let i = 0, v = bytes;
+      while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+      return `${v.toFixed(i ? 1 : 0)} ${units[i]}`;
+    };
 
-    <div class="row" data-name="Musique" data-type="folder" data-size="—" data-date="20/12/2026 09:31" onclick="rowClick(this,event)">
-      <div class="icon">
-        <svg viewBox="0 0 24 24" fill="#F9A825"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-      </div>
-      <div class="meta"><div class="name">Musique</div><div class="sub">Dossier</div></div>
-      <div class="check">✓</div>
-    </div>
+    const currentTabObj = () => state.tabs.find(t => t.id === state.activeTabId) || state.tabs[0];
+    const currentPath = () => currentTabObj().path;
+    const ensureDir = (p) => { if (!state.fs[p]) state.fs[p] = []; return state.fs[p]; };
 
-    <div class="row" data-name="Photos" data-type="folder" data-size="—" data-date="19/12/2026 18:02" onclick="rowClick(this,event)">
-      <div class="icon">
-        <svg viewBox="0 0 24 24" fill="#F9A825"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-      </div>
-      <div class="meta"><div class="name">Photos</div><div class="sub">Dossier</div></div>
-      <div class="check">✓</div>
-    </div>
+    const iconFor = (item) => ({
+      folder: '📁', archive: '🗜️', apk: '📦', image: '🖼️', doc: '📄', file: '📃'
+    }[item.type] || '📃');
 
-    <div class="row" data-name=".dossier_cache" data-type="folder" data-size="—" data-date="12/12/2026 07:45" data-hidden="1" onclick="rowClick(this,event)">
-      <div class="icon">
-        <svg viewBox="0 0 24 24" fill="#F9A825" opacity=".55"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
-      </div>
-      <div class="meta"><div class="name">.dossier_cache</div><div class="sub">Dossier</div></div>
-      <div class="check">✓</div>
-    </div>
+    function renderHeader() {
+      const h1 = $('#headerTitle');
+      const actions = $('#headerActions');
+      actions.innerHTML = '';
 
-    <div class="row" data-name="Rapport_2026.pdf" data-type="file" data-size="1,4 Mo" data-date="23/12/2026 11:20" onclick="rowClick(this,event)">
-      <div class="icon">
-        <svg viewBox="0 0 24 24" fill="#78909C"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2.5L18.5 9H14V4.5z"/></svg>
-      </div>
-      <div class="meta"><div class="name">Rapport_2026.pdf</div><div class="sub">1,4 Mo · 23/12/2026 11:20</div></div>
-      <div class="check">✓</div>
-    </div>
+      if (state.selected.size > 0) {
+        h1.textContent = `${state.selected.size} sélectionné(s)`;
+        const clearBtn = document.createElement('button');
+        clearBtn.textContent = 'Annuler';
+        clearBtn.onclick = () => { state.selected.clear(); render(); };
+        actions.appendChild(clearBtn);
+        return;
+      }
 
-    <div class="row" data-name="photo_plage.jpg" data-type="image" data-size="2,8 Mo" data-date="22/12/2026 16:44" onclick="rowClick(this,event)">
-      <div class="icon">
-        <svg viewBox="0 0 24 24" fill="#42A5F5"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg>
-      </div>
-      <div class="meta"><div class="name">photo_plage.jpg</div><div class="sub">2,8 Mo · 22/12/2026 16:44</div></div>
-      <div class="check">✓</div>
-    </div>
+      h1.textContent = 'DSK File Explorer';
+      if (state.activeTab === 'files') {
+        const defs = [
+          { label: state.showHidden ? 'Cachés: ON' : 'Cachés', fn: () => { state.showHidden = !state.showHidden; render(); } },
+          { label: state.viewMode === 'list' ? 'Grille' : 'Liste', fn: () => { state.viewMode = state.viewMode === 'list' ? 'grid' : 'list'; render(); } },
+          { label: '+ Dossier', fn: createFolder, primary: true }
+        ];
+        defs.forEach(d => {
+          const b = document.createElement('button');
+          b.textContent = d.label;
+          if (d.primary) b.className = 'primary';
+          b.onclick = d.fn;
+          actions.appendChild(b);
+        });
+      }
+    }
 
-    <div class="row" data-name="notes.txt" data-type="file" data-size="3,2 Ko" data-date="18/12/2026 08:10" onclick="rowClick(this,event)">
-      <div class="icon">
-        <svg viewBox="0 0 24 24" fill="#78909C"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2.5L18.5 9H14V4.5z"/></svg>
-      </div>
-      <div class="meta"><div class="name">notes.txt</div><div class="sub">3,2 Ko · 18/12/2026 08:10</div></div>
-      <div class="check">✓</div>
-    </div>
+    function createFolder() {
+      const name = prompt('Nom du nouveau dossier :');
+      if (!name || !name.trim()) return;
+      const list = ensureDir(currentPath());
+      if (list.some(x => x.name === name.trim())) return toast('Ce dossier existe déjà');
+      list.push({ name: name.trim(), type: 'folder', size: 0, date: new Date().toISOString().slice(0, 10) });
+      state.fs[`${currentPath()}/${name.trim()}`] = [];
+      toast('Dossier créé');
+      render();
+    }
 
-    <div class="row" data-name="archive_sauvegarde.zip" data-type="file" data-size="48,7 Mo" data-date="10/12/2026 21:03" onclick="rowClick(this,event)">
-      <div class="icon">
-        <svg viewBox="0 0 24 24" fill="#78909C"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2.5L18.5 9H14V4.5z"/></svg>
-      </div>
-      <div class="meta"><div class="name">archive_sauvegarde.zip</div><div class="sub">48,7 Mo · 10/12/2026 21:03</div></div>
-      <div class="check">✓</div>
-    </div>
-  </div>
+    function renderActionBar() {
+      const bar = $('#actionBar');
+      const hasSel = state.selected.size > 0;
+      const hasClip = !!state.clipboard;
+      bar.classList.toggle('visible', hasSel || hasClip);
+      bar.innerHTML = '';
 
-  <!-- ÉTAT VIDE -->
-  <div class="empty" id="empty">
-    <div class="big">📂</div>
-    <p>Appuyez sur « Ouvrir le stockage » pour choisir un dossier à explorer.</p>
-    <button class="btn-primary" onclick="openStorage()">Ouvrir le stockage</button>
-  </div>
+      const addBtn = (label, fn, cls = '') => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        if (cls) b.className = cls;
+        b.onclick = fn;
+        bar.appendChild(b);
+      };
 
-  <!-- MENU / DIALOGUES -->
-  <div class="overlay" id="overlay" onclick="if(event.target===this)closeDialog()">
-    <div class="dialog" id="dialog"></div>
-  </div>
+      if (hasSel) {
+        addBtn('Copier', () => {
+          state.clipboard = { items: [...state.selected], from: currentPath(), mode: 'copy' };
+          state.selected.clear();
+          toast('Copié');
+          render();
+        });
+        addBtn('Couper', () => {
+          state.clipboard = { items: [...state.selected], from: currentPath(), mode: 'cut' };
+          state.selected.clear();
+          toast('Prêt à déplacer');
+          render();
+        });
+        if (state.selected.size === 1) {
+          addBtn('Renommer', () => {
+            const oldName = [...state.selected][0];
+            const next = prompt('Nouveau nom :', oldName);
+            if (!next || !next.trim()) return;
+            const list = ensureDir(currentPath());
+            const item = list.find(x => x.name === oldName);
+            if (item) item.name = next.trim();
+            state.selected.clear();
+            toast('Renommé');
+            render();
+          });
+        }
+        addBtn('ZIP', () => {
+          const zipName = `archive_${Date.now().toString().slice(-4)}.zip`;
+          ensureDir(currentPath()).push({
+            name: zipName, type: 'archive', size: 4096, date: new Date().toISOString().slice(0, 10)
+          });
+          state.selected.clear();
+          toast(`Créé : ${zipName}`);
+          render();
+        });
+        addBtn('Corbeille', () => {
+          const list = ensureDir(currentPath());
+          const kept = [];
+          for (const it of list) {
+            if (state.selected.has(it.name)) state.trash.push({ ...it, from: currentPath() });
+            else kept.push(it);
+          }
+          state.fs[currentPath()] = kept;
+          state.selected.clear();
+          toast('Déplacé dans la corbeille');
+          render();
+        }, 'danger');
+      }
 
-</div>
+      if (hasClip) {
+        addBtn(`Coller (${state.clipboard.items.length})`, () => {
+          const srcList = ensureDir(state.clipboard.from);
+          const dstList = ensureDir(currentPath());
+          for (const name of state.clipboard.items) {
+            const item = srcList.find(x => x.name === name);
+            if (!item) continue;
+            dstList.push({ ...item });
+            if (state.clipboard.mode === 'cut' && state.clipboard.from !== currentPath()) {
+              state.fs[state.clipboard.from] = srcList.filter(x => x.name !== name);
+            }
+          }
+          if (state.clipboard.mode === 'cut') state.clipboard = null;
+          toast('Collé');
+          render();
+        }, 'primary');
+      }
+    }
 
-<!-- LÉGENDE -->
-<div class="legend">
-  <h4>Ce que cette maquette montre</h4>
-  <div><span class="sw" style="background:#1565C0"></span> Bleu principal <code>#1565C0</code></div>
-  <div><span class="sw" style="background:#0D47A1"></span> Bleu foncé (barre de sélection) <code>#0D47A1</code></div>
-  <div><span class="sw" style="background:#42A5F5"></span> Accent / images <code>#42A5F5</code></div>
-  <div><span class="sw" style="background:#F9A825"></span> Dossiers <code>#F9A825</code></div>
-  <div><span class="sw" style="background:#78909C"></span> Fichiers <code>#78909C</code></div>
-  <div><span class="sw" style="background:#BBDEFB"></span> Ligne sélectionnée <code>#BBDEFB</code></div>
-  <hr style="border:0;border-top:1px solid #E0E0E0;margin:10px 0">
-  <div><b>À essayer :</b> clic sur le menu ⋮, sur une ligne (sélection), sur la recherche, sur « Nouveau dossier ».</div>
-  <div style="margin-top:6px">Les libellés sont exactement ceux de <code>res/values/strings.xml</code> de l'application Android.</div>
-</div>
+    function renderHome() {
+      return `
+        <div class="card">
+          <strong>Stockage interne</strong>
+          <div class="progress-track"><div class="progress-fill" style="width:68%"></div></div>
+          <div class="file-sub">87.0 Go utilisés sur 128.0 Go</div>
+        </div>
+        <div class="card">
+          <strong>Catégories rapides</strong>
+          <div class="grid-cats" style="margin-top:10px">
+            <button class="cat-btn" onclick="openShortcut('/storage/emulated/0/Download','Téléchargements')">📦 Téléchargements</button>
+            <button class="cat-btn" onclick="openShortcut('/storage/emulated/0/DCIM','Images')">🖼️ Images</button>
+            <button class="cat-btn" onclick="openShortcut('/storage/emulated/0/Documents','Documents')">📄 Documents</button>
+            <button class="cat-btn" onclick="openShortcut('/storage/emulated/0','Stockage')">💾 Tous les fichiers</button>
+          </div>
+        </div>
+      `;
+    }
 
-<script>
-/* ------------------------------------------------------------------
-   Maquette interactive — aucune donnée utilisée par l'application
-   ------------------------------------------------------------------ */
-let hiddenVisible = false;
-let selecting = false;
+    window.openShortcut = (path, title) => {
+      const t = currentTabObj();
+      t.path = path;
+      t.title = title;
+      state.activeTab = 'files';
+      state.selected.clear();
+      render();
+    };
 
-const $ = id => document.getElementById(id);
+    function renderFiles() {
+      const list = ensureDir(currentPath())
+        .filter(it => state.showHidden || !it.hidden && !it.name.startsWith('.'))
+        .sort((a, b) => {
+          if (a.type === 'folder' && b.type !== 'folder') return -1;
+          if (a.type !== 'folder' && b.type === 'folder') return 1;
+          if (state.sortBy === 'size') return b.size - a.size;
+          if (state.sortBy === 'date') return b.date.localeCompare(a.date);
+          return a.name.localeCompare(b.name);
+        });
 
-function toast(msg){
-  const d = $('dialog');
-  $('overlay').classList.add('show');
-  d.innerHTML = `
-    <h3>${msg}</h3>
-    <div class="foot"><button onclick="closeDialog()">Fermer</button></div>`;
-}
+      const tabsHtml = state.tabs.map(t => `
+        <button class="tab-chip ${t.id === state.activeTabId ? 'active' : ''}" onclick="switchTab(${t.id})">
+          ${t.title}
+        </button>
+      `).join('') + `<button class="tab-chip" onclick="addTab()">+ Onglet</button>`;
 
-function closeDialog(){ $('overlay').classList.remove('show'); }
+      const canGoUp = currentPath() !== '/storage/emulated/0';
+      const rowsHtml = list.length ? list.map(it => {
+        const sel = state.selected.has(it.name);
+        return `
+          <div class="file-row ${sel ? 'selected' : ''}" onclick="onItemClick('${it.name.replace(/'/g, "\\'")}', '${it.type}')">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0">
+              <span style="font-size:1.3rem">${iconFor(it)}</span>
+              <div class="file-meta">
+                <div class="file-name">${it.name}</div>
+                <div class="file-sub">${it.type === 'folder' ? 'Dossier' : formatSize(it.size)} • ${it.date}</div>
+              </div>
+            </div>
+            <button onclick="event.stopPropagation();toggleSelect('${it.name.replace(/'/g, "\\'")}')">${sel ? '✓' : '•••'}</button>
+          </div>
+        `;
+      }).join('') : `<div class="card file-sub">Dossier vide</div>`;
 
-function toggleMenu(e){
-  e.stopPropagation();
-  $('menu').classList.toggle('show');
-}
-document.addEventListener('click', () => $('menu').classList.remove('show'));
+      return `
+        <div class="tabs-bar">${tabsHtml}</div>
+        <div class="path-bar">
+          ${canGoUp ? `<button onclick="goUp()">⬆ Retour</button>` : ''}
+          <span>${currentPath()}</span>
+        </div>
+        <div class="file-list ${state.viewMode === 'grid' ? 'grid-view' : ''}">${rowsHtml}</div>
+      `;
+    }
 
-/* ---- sélection ---- */
-function rowClick(row, event){
-  if(selecting){
-    row.classList.toggle('selected');
-    updateSelection();
-  } else {
-    const type = row.dataset.type;
-    if(type === 'folder'){ openFolder(row.dataset.name); }
-    else { openProps(row); }
-  }
-}
-/* appui long = entrer en mode sélection (souris : clic droit) */
-$('list').addEventListener('contextmenu', e => {
-  const row = e.target.closest('.row');
-  if(!row) return;
-  e.preventDefault();
-  selecting = true;
-  document.body.classList.add('selecting');
-  $('appbar').classList.add('selecting');
-  row.classList.add('selected');
-  updateSelection();
-});
-/* appui long tactile */
-let pressTimer;
-$('list').addEventListener('touchstart', e => {
-  const row = e.target.closest('.row');
-  if(!row) return;
-  pressTimer = setTimeout(() => {
-    selecting = true;
-    document.body.classList.add('selecting');
-    $('appbar').classList.add('selecting');
-    row.classList.add('selected');
-    updateSelection();
-  }, 480);
-}, {passive:true});
-$('list').addEventListener('touchend', () => clearTimeout(pressTimer));
-$('list').addEventListener('touchmove', () => clearTimeout(pressTimer));
+    window.switchTab = (id) => { state.activeTabId = id; state.selected.clear(); render(); };
+    window.addTab = () => {
+      const id = Date.now();
+      state.tabs.push({ id, title: `Onglet ${state.tabs.length + 1}`, path: '/storage/emulated/0' });
+      state.activeTabId = id;
+      render();
+    };
+    window.goUp = () => {
+      const parts = currentPath().split('/').filter(Boolean);
+      if (parts.length > 3) {
+        parts.pop();
+        currentTabObj().path = '/' + parts.join('/');
+        state.selected.clear();
+        render();
+      }
+    };
+    window.toggleSelect = (name) => {
+      if (state.selected.has(name)) state.selected.delete(name);
+      else state.selected.add(name);
+      render();
+    };
+    window.onItemClick = (name, type) => {
+      if (state.selected.size > 0) return toggleSelect(name);
+      if (type === 'folder') {
+        const nextPath = `${currentPath()}/${name}`;
+        ensureDir(nextPath);
+        currentTabObj().path = nextPath;
+        currentTabObj().title = name;
+        render();
+      } else {
+        toast(`Ouverture : ${name}`);
+      }
+    };
 
-function updateSelection(){
-  const n = document.querySelectorAll('.row.selected').length;
-  if(n === 0){ exitSelection(); return; }
-  $('subtitle').textContent = `${n} sélectionné(s)`;
-}
-function exitSelection(){
-  selecting = false;
-  document.body.classList.remove('selecting');
-  $('appbar').classList.remove('selecting');
-  document.querySelectorAll('.row.selected').forEach(r => r.classList.remove('selected'));
-  updateSubtitle();
-}
-function selectAll(){
-  selecting = true;
-  document.body.classList.add('selecting');
-  $('appbar').classList.add('selecting');
-  document.querySelectorAll('.row').forEach(r => {
-    if(r.style.display !== 'none') r.classList.add('selected');
-  });
-  updateSelection();
-}
-function updateSubtitle(){
-  const n = document.querySelectorAll('.row').length;
-  $('subtitle').textContent = `Stockage interne · ${n} élément(s)`;
-}
+    function renderTools() {
+      const trashHtml = state.trash.length ? state.trash.map((t, idx) => `
+        <div class="file-row">
+          <div class="file-meta">
+            <div class="file-name">${t.name}</div>
+            <div class="file-sub">Depuis ${t.from}</div>
+          </div>
+          <button onclick="restoreTrash(${idx})">Restaurer</button>
+        </div>
+      `).join('') : `<div class="file-sub">Corbeille vide</div>`;
 
-/* ---- navigation ---- */
-function openFolder(name){
-  $('path').innerHTML = `<b>Stockage</b> / Téléchargements / ${name}`;
-  toast(`Ouverture du dossier « ${name} » — dans l'application Android, la vraie liste de vos fichiers s'affiche.`);
-  $('list').querySelectorAll('.row').forEach(r => r.style.opacity = .35);
-}
+      return `
+        <div class="card">
+          <strong>Gestionnaire d'APK</strong>
+          <div class="file-sub" style="margin:6px 0 10px">Sauvegarde vers /storage/emulated/0/Download/DSK_APKs</div>
+          <button class="primary" onclick="toast('Extraction APK déclenchée (voir Kotlin FileManagerHelper)')">Extraire un APK</button>
+        </div>
+        <div class="card">
+          <strong>Corbeille (${state.trash.length})</strong>
+          <div class="file-list" style="margin-top:10px">${trashHtml}</div>
+        </div>
+      `;
+    }
 
-/* ---- fichiers cachés ---- */
-function toggleHidden(){
-  hiddenVisible = !hiddenVisible;
-  document.querySelectorAll('[data-hidden]').forEach(r => {
-    r.style.display = hiddenVisible ? 'flex' : 'none';
-  });
-  $('hiddenLabel').textContent = hiddenVisible
-    ? 'Masquer les fichiers cachés' : 'Afficher les fichiers cachés';
-  $('hiddenTick').style.display = hiddenVisible ? 'inline' : 'none';
-  $('menu').classList.remove('show');
-}
+    window.restoreTrash = (idx) => {
+      const item = state.trash[idx];
+      if (!item) return;
+      ensureDir(item.from).push({ name: item.name, type: item.type, size: item.size, date: item.date });
+      state.trash.splice(idx, 1);
+      toast('Fichier restauré');
+      render();
+    };
 
-/* ---- recherche ---- */
-function openSearch(){
-  $('menu').classList.remove('show');
-  $('searchInput').focus();
-}
-function filterRows(){
-  const q = $('searchInput').value.trim().toLowerCase();
-  let n = 0;
-  document.querySelectorAll('.row').forEach(r => {
-    const ok = !q || r.dataset.name.toLowerCase().includes(q);
-    const hiddenBlocked = r.hasAttribute('data-hidden') && !hiddenVisible;
-    r.style.display = (ok && !hiddenBlocked) ? 'flex' : 'none';
-    if(ok && !hiddenBlocked) n++;
-  });
-  $('subtitle').textContent = q ? `${n} résultat(s)` : `Stockage interne · ${n} élément(s)`;
-}
-function clearSearch(){ $('searchInput').value = ''; filterRows(); }
+    function renderNetwork() {
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Serveur FTP Wi-Fi</strong>
+            <button class="${state.ftpEnabled ? 'primary' : ''}" onclick="toggleFtp()">${state.ftpEnabled ? 'Actif' : 'Désactivé'}</button>
+                    <div class="file-sub" style="margin-top:8px">
+            ${state.ftpEnabled ? `Connectez-vous sur <strong>${state.ftpUrl}</strong>` : 'Activez le serveur pour partager vos fichiers sur le réseau local.'}
+          </div>
+        </div>
+      `;
+    }
 
-/* ---- stockage ---- */
-function openStorage(){
-  $('menu').classList.remove('show');
-  $('empty').classList.add('show');
-  $('list').style.display = 'none';
-  $('subtitle').textContent = 'Aucun dossier ouvert';
-  $('path').innerHTML = '<b>Stockage</b>';
-  toast('Dans l\'application Android, le sélecteur de dossier d\'Android s\'ouvre ici (Storage Access Framework).');
-}
+    window.toggleFtp = () => {
+      state.ftpEnabled = !state.ftpEnabled;
+      toast(state.ftpEnabled ? `FTP actif : ${state.ftpUrl}` : 'FTP arrêté');
+      render();
+    };
 
-/* ---- dialogues ---- */
-function openNewFolder(){
-  $('menu').classList.remove('show');
-  $('dialog').innerHTML = `
-    <h3>Nouveau dossier</h3>
-    <label>Nom</label>
-    <input id="dlgName" placeholder="Nom" value="Nouveau dossier">
-    <div class="foot">
-      <button onclick="closeDialog()">Annuler</button>
-      <button onclick="closeDialog();toast('Dossier créé.')">OK</button>
-    </div>`;
-  $('overlay').classList.add('show');
-  $('dlgName').select();
-}
+    function render() {
+      document.querySelectorAll('.bottom-nav button').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === state.activeTab);
+      });
+      renderHeader();
+      renderActionBar();
+      const app = $('#app');
+      if (state.activeTab === 'home') app.innerHTML = renderHome();
+      else if (state.activeTab === 'files') app.innerHTML = renderFiles();
+      else if (state.activeTab === 'tools') app.innerHTML = renderTools();
+      else app.innerHTML = renderNetwork();
+    }
 
-function openRename(){
-  const row = document.querySelector('.row.selected');
-  $('dialog').innerHTML = `
-    <h3>Renommer</h3>
-    <label>Nom</label>
-    <input id="dlgName" value="${row ? row.dataset.name : ''}">
-    <div class="foot">
-      <button onclick="closeDialog()">Annuler</button>
-      <button onclick="closeDialog();toast('Renommé.')">OK</button>
-    </div>`;
-  $('overlay').classList.add('show');
-  $('dlgName').select();
-}
+    document.querySelectorAll('.bottom-nav button').forEach(btn => {
+      btn.onclick = () => {
+        state.activeTab = btn.dataset.tab;
+        state.selected.clear();
+        render();
+      };
+    });
 
-function openProps(row){
-  const r = row || document.querySelector('.row.selected') || document.querySelector('.row');
-  const type = r.dataset.type === 'folder' ? 'Dossier' : (r.dataset.type === 'image' ? 'Image' : 'Fichier');
-  $('dialog').innerHTML = `
-    <h3>Propriétés</h3>
-    <div class="prop"><span class="k">Nom</span><span class="v">${r.dataset.name}</span></div>
-    <div class="prop"><span class="k">Type</span><span class="v">${type}</span></div>
-    <div class="prop"><span class="k">Taille</span><span class="v">${r.dataset.size}</span></div>
-    <div class="prop"><span class="k">Dernière modification</span><span class="v">${r.dataset.date}</span></div>
-    <div class="prop"><span class="k">Emplacement</span><span class="v">content://com.android.externalstorage.documents/tree/primary%3ADownload</span></div>
-    <div class="foot"><button onclick="closeDialog()">Fermer</button></div>`;
-  $('overlay').classList.add('show');
-}
-
-/* état initial */
-updateSubtitle();
-</script>
+    render();
+  </script>
 </body>
 </html>
