@@ -24,16 +24,32 @@ jobs:
       - name: Vérifier le SDK Android
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls "$ANDROID_HOME" || true
+          ls "$ANDROID_HOME/platforms" || true
 
       - name: Rendre gradlew exécutable
         run: chmod +x gradlew
 
+      # Les erreurs sont réémises avec le préfixe ::error:: afin d'apparaître
+      # dans les annotations GitHub (lisibles même quand les logs sont bloqués).
       - name: Compiler l'APK de debug
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set +e
+          ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            MATCHES=$(grep -E "^e: |error:|FAILURE:|Caused by:|What went wrong|Could not|A problem occurred" build.log | head -30)
+            if [ -z "$MATCHES" ]; then
+              MATCHES=$(tail -40 build.log)
+            fi
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::$line"
+            done <<< "$MATCHES"
+          fi
+          exit $STATUS
 
       - name: Publier l'APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: dsk-explorer-debug-apk
