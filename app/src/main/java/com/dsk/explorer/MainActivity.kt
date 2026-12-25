@@ -1,680 +1,1299 @@
 package com.dsk.explorer
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
+import android.os.Environment
+import android.os.StatFs
+import android.text.InputType
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
+import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import java.io.InputStream
-import java.io.OutputStream
+import java.net.Inet4Address
+import java.net.NetworkInterface
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * DSK Explorer — explorateur de fichiers natif (Kotlin, Storage Access Framework).
- * Aucune WebView, aucune donnée fictive, aucune permission large de stockage.
- */
-class MainActivity : AppCompatActivity(), FileAdapter.OnFileActionListener {
+class MainActivity : AppCompatActivity() {
 
-    private lateinit var toolbar: Toolbar
-    private lateinit var recyclerView: RecyclerView
-    private lateinit var emptyView: TextView
-    private lateinit var statusText: TextView
-    private lateinit var searchBar: View
-    private lateinit var searchInput: EditText
-    private lateinit var searchButton: Button
-    private lateinit var openStorageButton: Button
-    private lateinit var actionBar: View
-    private lateinit var selectionLabel: TextView
-    private lateinit var btnCopy: Button
-    private lateinit var btnCut: Button
-    private lateinit var btnPaste: Button
-    private lateinit var btnRename: Button
-    private lateinit var btnDelete: Button
-    private lateinit var btnProps: Button
-
-    private lateinit var adapter: FileAdapter
+    // ---------- préférences ----------
     private lateinit var prefs: SharedPreferences
 
-    /** Pile de navigation : le dernier élément est le dossier courant. */
-    private val history: MutableList<DocumentFile> = mutableListOf()
+    // ---------- adaptateurs ----------
+    private lateinit var adapter: FileAdapter
+    private lateinit var trashAdapter: TrashAdapter
 
-    /** Dossier racine autorisé (conservé entre les lancements si possible). */
-    private var rootDocument: DocumentFile? = null
+    // ---------- vues ----------
+    private lateinit var headerTitle: TextView
+    private lateinit var btnHidden: TextView
+    private lateinit var btnViewMode: TextView
+    private lateinit var btnNewFolder: TextView
+    private lateinit var btnSearch: TextView
+    private lateinit var btnCancel: TextView
 
-    private var showHidden: Boolean = false
+    private lateinit var sectionHome: View
+    private lateinit var sectionFiles: View
+    private lateinit var sectionTools: View
+    private lateinit var sectionNetwork: View
+
+    private lateinit var navHome: View
+    private lateinit var navFiles: View
+    private lateinit var navTools: View
+    private lateinit var navNetwork: View
+    private lateinit var navHomeLabel: TextView
+    private lateinit var navFilesLabel: TextView
+    private lateinit var navToolsLabel: TextView
+    private lateinit var navNetworkLabel: TextView
+
+    private lateinit var storageBar: ProgressBar
+    private lateinit var storageText: TextView
+    private lateinit var homePathText: TextView
+
+    private lateinit var tabsContainer: LinearLayout
+    private lateinit var btnGoUp: TextView
+    private lateinit var pathText: TextView
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var emptyView: View
+    private lateinit var emptyText: TextView
+    private lateinit var btnOpenStorage: TextView
+
+    private lateinit var actionBarScroll: View
+    private lateinit var actionBar: LinearLayout
+
+    private lateinit var trashTitle: TextView
+    private lateinit var trashEmptyText: TextView
+    private lateinit var trashList: RecyclerView
+    private lateinit var btnEmptyTrash: TextView
+
+    private lateinit var ipText: TextView
+
+    // ---------- état ----------
+    private var rootDir: DocumentFile? = null
+    private val tabs = mutableListOf<FolderTab>()
+    private var activeTab = 0
+    private var section = Section.HOME
+    private var viewMode = ViewMode.LIST
+    private var sortMode = SortMode.NAME
+    private var showHidden = false
     private var clipboard: Clipboard? = null
-    private var searchActive: Boolean = false
-    private var searchResults: List<FileEntry> = emptyList()
 
-    private val openDocumentTree =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-            if (uri != null) {
-                onRootChosen(uri)
-            }
+    /** Nom de la recherche en cours, ou null si l'on affiche un dossier. */
+    private var searchQuery: String? = null
+
+    private val openTreeLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) onTreeChosen(uri)
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        prefs = getSharedPreferences("dsk_explorer", MODE_PRIVATE)
-
-        toolbar = findViewById(R.id.toolbar)
-        recyclerView = findViewById(R.id.recyclerView)
-        emptyView = findViewById(R.id.emptyView)
-        statusText = findViewById(R.id.statusText)
-        searchBar = findViewById(R.id.searchBar)
-        searchInput = findViewById(R.id.searchInput)
-        searchButton = findViewById(R.id.searchButton)
-        openStorageButton = findViewById(R.id.openStorageButton)
-        actionBar = findViewById(R.id.actionBar)
-        selectionLabel = findViewById(R.id.selectionLabel)
-        btnCopy = findViewById(R.id.btnCopy)
-        btnCut = findViewById(R.id.btnCut)
-        btnPaste = findViewById(R.id.btnPaste)
-        btnRename = findViewById(R.id.btnRename)
-        btnDelete = findViewById(R.id.btnDelete)
-        btnProps = findViewById(R.id.btnProps)
-
-        setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        supportActionBar?.setDisplayShowHomeEnabled(true)
-
-        adapter = FileAdapter(this)
-        recyclerView.layoutManager = LinearLayoutManager(this)
-        recyclerView.adapter = adapter
-
-        openStorageButton.setOnClickListener { openDocumentTree.launch(null) }
-        searchButton.setOnClickListener { runSearch() }
-        searchInput.setOnEditorActionListener { _, _, _ ->
-            runSearch()
-            true
-        }
-
-        btnCopy.setOnClickListener { copySelection(ClipboardMode.COPY) }
-        btnCut.setOnClickListener { copySelection(ClipboardMode.CUT) }
-        btnPaste.setOnClickListener { pasteClipboard() }
-        btnRename.setOnClickListener { renameSelection() }
-        btnDelete.setOnClickListener { deleteSelection() }
-        btnProps.setOnClickListener { showPropertiesSelection() }
-
-        toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (!handleBack()) {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                    isEnabled = true
-                }
-            }
-        })
+        prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        bindViews()
+        setupRecycler()
+        setupHeader()
+        setupBottomNav()
+        setupHome()
+        setupTools()
+        setupNetwork()
+        setupBackHandling()
 
         restoreRoot()
-        refresh()
+
+        showSection(Section.HOME)
+        refreshStorage()
+        refreshTrash()
+
     }
 
-    // ------------------------------------------------------------------ menu
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.main_menu, menu)
-        return true
+    override fun onStart() {
+        super.onStart()
+        refreshStorage()
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.menu_search -> {
-                searchBar.visibility =
-                    if (searchBar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                if (searchBar.visibility == View.VISIBLE) searchInput.requestFocus()
-                true
-            }
-            R.id.menu_new_folder -> {
-                createFolder()
-                true
-            }
-            R.id.menu_show_hidden -> {
-                showHidden = !showHidden
-                item.isChecked = showHidden
-                item.title = getString(
-                    if (showHidden) R.string.hide_hidden else R.string.show_hidden
-                )
-                refresh()
-                true
-            }
-            R.id.menu_open_storage -> {
-                openDocumentTree.launch(null)
-                true
-            }
-            else -> super.onOptionsItemSelected(item)
-        }
+    // =====================================================================
+    // Liaison des vues
+    // =====================================================================
+
+    private fun bindViews() {
+        headerTitle = findViewById(R.id.headerTitle)
+        btnHidden = findViewById(R.id.btnHidden)
+        btnViewMode = findViewById(R.id.btnViewMode)
+        btnNewFolder = findViewById(R.id.btnNewFolder)
+        btnSearch = findViewById(R.id.btnSearch)
+        btnCancel = findViewById(R.id.btnCancel)
+
+        sectionHome = findViewById(R.id.sectionHome)
+        sectionFiles = findViewById(R.id.sectionFiles)
+        sectionTools = findViewById(R.id.sectionTools)
+        sectionNetwork = findViewById(R.id.sectionNetwork)
+
+        navHome = findViewById(R.id.navHome)
+        navFiles = findViewById(R.id.navFiles)
+        navTools = findViewById(R.id.navTools)
+        navNetwork = findViewById(R.id.navNetwork)
+        navHomeLabel = findViewById(R.id.navHomeLabel)
+        navFilesLabel = findViewById(R.id.navFilesLabel)
+        navToolsLabel = findViewById(R.id.navToolsLabel)
+        navNetworkLabel = findViewById(R.id.navNetworkLabel)
+
+        storageBar = findViewById(R.id.storageBar)
+        storageText = findViewById(R.id.storageText)
+        homePathText = findViewById(R.id.homePathText)
+
+        tabsContainer = findViewById(R.id.tabsContainer)
+        btnGoUp = findViewById(R.id.btnGoUp)
+        pathText = findViewById(R.id.pathText)
+        recyclerView = findViewById(R.id.recyclerView)
+        emptyView = findViewById(R.id.emptyView)
+        emptyText = findViewById(R.id.emptyText)
+        btnOpenStorage = findViewById(R.id.btnOpenStorage)
+
+        actionBarScroll = findViewById(R.id.actionBarScroll)
+        actionBar = findViewById(R.id.actionBar)
+
+        trashTitle = findViewById(R.id.trashTitle)
+        trashEmptyText = findViewById(R.id.trashEmptyText)
+        trashList = findViewById(R.id.trashList)
+        btnEmptyTrash = findViewById(R.id.btnEmptyTrash)
+
+        ipText = findViewById(R.id.ipText)
     }
 
-    // ------------------------------------------------------------- racine SAF
+    private fun setupRecycler() {
+        adapter = FileAdapter(
+            onOpen = { entry -> onEntryClicked(entry) },
+            onLongPress = { entry ->
+                adapter.toggle(entry)
+                updateHeader()
+            }
+        )
+        recyclerView.adapter = adapter
+        recyclerView.setHasFixedSize(false)
+        applyLayoutManager()
 
-    private fun onRootChosen(uri: Uri) {
-        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
-            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        try {
-            contentResolver.takePersistableUriPermission(uri, flags)
-        } catch (_: SecurityException) {
-            // Le fournisseur ne propose pas toujours la persistance : on continue sans.
-        }
-        prefs.edit().putString("root_uri", uri.toString()).apply()
-        val doc = DocumentFile.fromTreeUri(contentResolver, uri)
-        if (doc != null && doc.exists()) {
-            rootDocument = doc
-            history.clear()
-            history.add(doc)
-            clipboard = null
-            searchActive = false
-            searchResults = emptyList()
-            adapter.setSelectionMode(false)
-            refresh()
+        trashAdapter = TrashAdapter { entry -> restoreFromTrash(entry) }
+        trashList.adapter = trashAdapter
+        trashList.layoutManager = LinearLayoutManager(this)
+    }
+
+    private fun applyLayoutManager() {
+        recyclerView.layoutManager = if (viewMode == ViewMode.GRID) {
+            GridLayoutManager(this, 2)
         } else {
-            toast(getString(R.string.msg_permission_lost))
+            LinearLayoutManager(this)
         }
+    }
+
+    // =====================================================================
+    // En-tête et barre d'actions
+    // =====================================================================
+
+    private fun setupHeader() {
+        btnHidden.setOnClickListener {
+            showHidden = !showHidden
+            searchQuery = null
+            loadCurrent()
+        }
+        btnViewMode.setOnClickListener {
+            viewMode = if (viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST
+            adapter.viewMode = viewMode
+            applyLayoutManager()
+            updateHeader()
+        }
+        btnNewFolder.setOnClickListener { askNewFolder() }
+        btnSearch.setOnClickListener { askSearch() }
+        btnCancel.setOnClickListener {
+            adapter.clearSelection()
+            updateHeader()
+        }
+    }
+
+    private fun updateHeader() {
+        val selectedCount = adapter.selectedCount()
+        val fileActionsVisible = section == Section.FILES && selectedCount == 0
+        val visible = if (fileActionsVisible) View.VISIBLE else View.GONE
+
+        btnHidden.visibility = visible
+        btnViewMode.visibility = visible
+        btnNewFolder.visibility = visible
+        btnSearch.visibility = visible
+        btnCancel.visibility = if (selectedCount > 0) View.VISIBLE else View.GONE
+
+        headerTitle.text = if (selectedCount > 0) {
+            getString(R.string.selected_count, selectedCount)
+        } else {
+            getString(R.string.app_name)
+        }
+
+        btnHidden.text = getString(
+            if (showHidden) R.string.header_hidden_on else R.string.header_hidden
+        )
+        btnViewMode.text = getString(
+            if (viewMode == ViewMode.LIST) R.string.header_grid else R.string.header_list
+        )
+
+        updateActionBar(selectedCount)
+    }
+
+    private fun updateActionBar(selectedCount: Int) {
+        val clip = clipboard
+        if (selectedCount == 0 && clip == null) {
+            actionBarScroll.visibility = View.GONE
+            actionBar.removeAllViews()
+            return
+        }
+
+        actionBarScroll.visibility = View.VISIBLE
+        actionBar.removeAllViews()
+
+        if (selectedCount > 0) {
+            addAction(getString(R.string.action_copy), R.drawable.bg_button) {
+                takeClipboard(ClipboardMode.COPY)
+            }
+            addAction(getString(R.string.action_cut), R.drawable.bg_button) {
+                takeClipboard(ClipboardMode.CUT)
+            }
+            if (selectedCount == 1) {
+                addAction(getString(R.string.action_rename), R.drawable.bg_button) {
+                    askRename()
+                }
+            }
+            addAction(getString(R.string.action_trash), R.drawable.bg_button_danger) {
+                moveSelectionToTrash()
+            }
+            addAction(getString(R.string.action_delete), R.drawable.bg_button_danger) {
+                confirmDelete()
+            }
+            addAction(getString(R.string.action_properties), R.drawable.bg_button) {
+                showProperties(null)
+            }
+        }
+
+        if (clip != null) {
+            addAction(getString(R.string.action_paste, clip.entries.size), R.drawable.bg_button_primary) {
+                pasteClipboard()
+            }
+        }
+    }
+
+    private fun addAction(label: String, backgroundRes: Int, onClick: () -> Unit) {
+        val button = TextView(this)
+        button.text = label
+        button.textSize = 13f
+        button.typeface = Typeface.create(button.typeface, Typeface.BOLD)
+        button.setTextColor(ContextCompat.getColor(this, R.color.text))
+        button.setBackgroundResource(backgroundRes)
+        button.setPadding(dp(12), dp(8), dp(12), dp(8))
+        button.isClickable = true
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        params.marginEnd = dp(8)
+        button.layoutParams = params
+        button.setOnClickListener { onClick() }
+        actionBar.addView(button)
+    }
+
+    // =====================================================================
+    // Sections et navigation basse
+    // =====================================================================
+
+    private fun setupBottomNav() {
+        navHome.setOnClickListener { showSection(Section.HOME) }
+        navFiles.setOnClickListener { showSection(Section.FILES) }
+        navTools.setOnClickListener {
+            refreshTrash()
+            showSection(Section.TOOLS)
+        }
+        navNetwork.setOnClickListener { showSection(Section.NETWORK) }
+    }
+
+    private fun showSection(newSection: Section) {
+        section = newSection
+
+        sectionHome.visibility = if (newSection == Section.HOME) View.VISIBLE else View.GONE
+        sectionFiles.visibility = if (newSection == Section.FILES) View.VISIBLE else View.GONE
+        sectionTools.visibility = if (newSection == Section.TOOLS) View.VISIBLE else View.GONE
+        sectionNetwork.visibility = if (newSection == Section.NETWORK) View.VISIBLE else View.GONE
+
+        styleNavItem(navHome, navHomeLabel, newSection == Section.HOME)
+        styleNavItem(navFiles, navFilesLabel, newSection == Section.FILES)
+        styleNavItem(navTools, navToolsLabel, newSection == Section.TOOLS)
+        styleNavItem(navNetwork, navNetworkLabel, newSection == Section.NETWORK)
+
+        if (newSection != Section.FILES) {
+            adapter.clearSelection()
+            actionBarScroll.visibility = View.GONE
+        } else {
+            updateTabs()
+            if (!tabs.isEmpty()) loadCurrent()
+        }
+
+        updateHeader()
+    }
+
+    private fun styleNavItem(container: View, label: TextView, active: Boolean) {
+        container.setBackgroundColor(
+            ContextCompat.getColor(
+                this,
+                if (active) R.color.primary_soft else android.R.color.transparent
+            )
+        )
+        label.setTextColor(
+            ContextCompat.getColor(this, if (active) R.color.text else R.color.muted)
+        )
+    }
+
+    // =====================================================================
+    // Accueil
+    // =====================================================================
+
+    private fun setupHome() {
+        findViewById<TextView>(R.id.homeOpenStorage).setOnClickListener { openStorage() }
+        findViewById<TextView>(R.id.catDownloads).setOnClickListener {
+            openCategory("Download", "Téléchargements", "Downloads")
+        }
+        findViewById<TextView>(R.id.catImages).setOnClickListener {
+            openCategory("DCIM", "Pictures", "Images")
+        }
+        findViewById<TextView>(R.id.catDocs).setOnClickListener {
+            openCategory("Documents", "Docs")
+        }
+        findViewById<TextView>(R.id.catAll).setOnClickListener { openRoot() }
+    }
+
+    private fun refreshStorage() {
+        try {
+            val stat = StatFs(Environment.getDataDirectory().absolutePath)
+            val total = stat.blockCountLong * stat.blockSizeLong
+            val free = stat.availableBlocksLong * stat.blockSizeLong
+            val used = (total - free).coerceAtLeast(0L)
+            val percent = if (total > 0L) ((used * 100L) / total).toInt() else 0
+            storageBar.progress = percent
+            storageText.text = getString(
+                R.string.storage_usage,
+                FileAdapter.formatSize(used),
+                FileAdapter.formatSize(total)
+            )
+        } catch (e: Exception) {
+            storageBar.progress = 0
+            storageText.text = "—"
+        }
+    }
+
+    private fun openCategory(vararg names: String) {
+        val root = rootDir
+        if (root == null) {
+            openStorage()
+            return
+        }
+        val found = names.firstNotNullOfOrNull { root.findFile(it) }
+        if (found == null || !found.isDirectory) {
+            toastMsg(getString(R.string.msg_error))
+            return
+        }
+        val tab = currentTab()
+        if (tab == null) {
+            tabs.clear()
+            tabs.add(
+                FolderTab(
+                    id = 0L,
+                    title = found.name ?: getString(R.string.tab_default),
+                    dir = found,
+                    path = pathOf(root, found)
+                )
+            )
+            activeTab = 0
+        } else {
+            tab.stack.clear()
+            tab.stack.add(root)
+            tab.dir = found
+            tab.title = found.name ?: tab.title
+            tab.path = pathOf(root, found)
+        }
+        searchQuery = null
+        showSection(Section.FILES)
+        loadCurrent()
+        updateTabs()
+    }
+
+    private fun openRoot() {
+        val root = rootDir
+        if (root == null) {
+            openStorage()
+            return
+        }
+        val tab = currentTab()
+        if (tab == null) {
+            tabs.clear()
+            tabs.add(
+                FolderTab(
+                    id = 0L,
+                    title = root.name ?: getString(R.string.tab_default),
+                    dir = root,
+                    path = root.name ?: getString(R.string.tab_default)
+                )
+            )
+            activeTab = 0
+        } else {
+            tab.stack.clear()
+            tab.dir = root
+            tab.title = root.name ?: getString(R.string.tab_default)
+            tab.path = root.name ?: getString(R.string.tab_default)
+        }
+        searchQuery = null
+        showSection(Section.FILES)
+        loadCurrent()
+        updateTabs()
+    }
+
+    // =====================================================================
+    // Ouverture du stockage (SAF)
+    // =====================================================================
+
+    private fun openStorage() {
+        try {
+            openTreeLauncher.launch(null)
+        } catch (e: Exception) {
+            toastMsg(getString(R.string.msg_error))
+        }
+    }
+
+    private fun onTreeChosen(uri: Uri) {
+        try {
+            contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        } catch (e: SecurityException) {
+            // Certains fournisseurs n'autorisent pas la persistance : on continue quand même.
+        }
+
+        val dir = DocumentFile.fromTreeUri(this, uri) ?: run {
+            toastMsg(getString(R.string.msg_error))
+            return
+        }
+        if (!dir.exists()) {
+            toastMsg(getString(R.string.msg_error))
+            return
+        }
+
+        rootDir = dir
+        prefs.edit().putString(KEY_ROOT_URI, uri.toString()).apply()
+
+        val name = dir.name ?: getString(R.string.tab_default)
+        tabs.clear()
+        tabs.add(FolderTab(id = 0L, title = name, dir = dir, path = name))
+        activeTab = 0
+        clipboard = null
+        searchQuery = null
+
+        showSection(Section.FILES)
+        loadCurrent()
+        updateTabs()
     }
 
     private fun restoreRoot() {
-        val saved = prefs.getString("root_uri", null) ?: return
-        val uri = Uri.parse(saved)
-        val stillGranted = contentResolver.persistedUriPermissions.any {
-            it.uri == uri &&
-                it.isReadPermission && it.isWritePermission
-        }
-        if (!stillGranted) return
-        val doc = DocumentFile.fromTreeUri(contentResolver, uri)
-        if (doc != null && doc.exists()) {
-            rootDocument = doc
-            history.clear()
-            history.add(doc)
-        }
-    }
-
-    private fun currentFolder(): DocumentFile? = history.lastOrNull()
-
-    // --------------------------------------------------------------- affichage
-
-    private fun refresh() {
-        val current = currentFolder()
-        if (current == null) {
-            adapter.submitList(emptyList())
-            emptyView.visibility = View.VISIBLE
-            emptyView.text = getString(R.string.empty_no_folder)
-            statusText.visibility = View.GONE
-            updateActionBar()
+        val saved = prefs.getString(KEY_ROOT_URI, null) ?: return
+        val uri = try {
+            Uri.parse(saved)
+        } catch (e: Exception) {
             return
         }
 
-        if (searchActive) {
-            adapter.submitList(searchResults)
-            emptyView.visibility =
-                if (searchResults.isEmpty()) View.VISIBLE else View.GONE
-            emptyView.text = getString(R.string.empty_search)
-            updateActionBar()
-            return
-        }
-
-        val entries = listFolder(current)
-        adapter.submitList(entries)
-        emptyView.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
-        emptyView.text = getString(R.string.empty_folder)
-        statusText.visibility = View.GONE
-        updateActionBar()
-    }
-
-    private fun listFolder(folder: DocumentFile): List<FileEntry> {
-        val children = try {
-            folder.listFiles()
-        } catch (_: Exception) {
-            emptyArray<DocumentFile>()
-        }
-        return children
-            .filter { showHidden || !it.name.startsWith(".") }
-            .map { toEntry(it) }
-            .sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase(Locale.FRANCE) }))
-    }
-
-    private fun toEntry(doc: DocumentFile): FileEntry = FileEntry(
-        document = doc,
-        name = doc.name ?: "—",
-        isDirectory = doc.isDirectory,
-        size = doc.length(),
-        lastModified = doc.lastModified(),
-        mimeType = doc.type,
-        uriString = doc.uri.toString()
-    )
-
-    // ------------------------------------------------------------- navigation
-
-    override fun onFileClick(entry: FileEntry) {
-        if (adapter.isSelectionMode()) {
-            adapter.toggleSelection(entry)
-            updateActionBar()
-            return
-        }
-        if (entry.isDirectory) {
-            if (searchActive) {
-                // Depuis la recherche : naviguer dans le dossier trouvé.
-                val root = rootDocument ?: return
-                history.clear()
-                history.add(root)
-                // Remonte jusqu'au dossier trouvé si possible via son parent.
-                // DocumentFile ne donne pas le parent : on navigue directement.
-                history.add(entry.document)
-            } else {
-                history.add(entry.document)
+        val hasPermission = try {
+            contentResolver.persistedUriPermissions.any {
+                it.uri == uri && it.isReadPermission
             }
-            searchActive = false
-            searchResults = emptyList()
-            refresh()
+        } catch (e: Exception) {
+            false
+        }
+        if (!hasPermission) return
+
+        val dir = DocumentFile.fromTreeUri(this, uri) ?: return
+        if (!dir.exists() || !dir.canRead()) return
+
+        rootDir = dir
+        val name = dir.name ?: getString(R.string.tab_default)
+        tabs.clear()
+        tabs.add(FolderTab(id = 0L, title = name, dir = dir, path = name))
+        activeTab = 0
+        homePathText.text = name
+    }
+
+    // =====================================================================
+    // Chargement et navigation
+    // =====================================================================
+
+    private fun currentTab(): FolderTab? = tabs.getOrNull(activeTab)
+
+    private fun currentDir(): DocumentFile? = currentTab()?.dir
+
+    private fun loadCurrent() {
+        val dir = currentDir()
+        if (dir == null || !dir.exists() || !dir.canRead()) {
+            adapter.clearSelection()
+            adapter.submit(emptyList())
+            pathText.text = getString(R.string.no_root_short)
+            homePathText.text = getString(R.string.no_root_short)
+            btnGoUp.visibility = View.GONE
+            showEmpty(getString(R.string.empty_no_root), withButton = true)
+            updateHeader()
+            updateTabs()
+            return
+        }
+
+        val collected = ArrayList<FileEntry>()
+        try {
+            dir.listFiles().forEach { child ->
+                val entry = toEntry(child)
+                if (showHidden || !entry.hidden) collected.add(entry)
+            }
+        } catch (e: Exception) {
+            toastMsg(getString(R.string.msg_error))
+        }
+
+        collected.sortWith(entryComparator())
+
+        adapter.clearSelection()
+        adapter.submit(collected)
+
+        val tab = currentTab()
+        val path = tab?.path ?: (dir.name ?: "")
+        pathText.text = path
+        homePathText.text = path
+        btnGoUp.visibility = if (tab != null && tab.stack.isNotEmpty()) View.VISIBLE else View.GONE
+
+        if (collected.isEmpty()) {
+            showEmpty(getString(R.string.empty_folder), withButton = false)
         } else {
-            openFile(entry)
+            showEmpty(null, withButton = false)
+        }
+
+        updateHeader()
+        updateTabs()
+    }
+
+    private fun toEntry(doc: DocumentFile): FileEntry {
+        val name = doc.name ?: "(sans nom)"
+        val isDirectory = doc.isDirectory
+        val size = if (isDirectory) 0L else doc.length()
+        val modified = doc.lastModified()
+        return FileEntry(
+            doc = doc,
+            name = name,
+            isDirectory = isDirectory,
+            size = size,
+            lastModified = modified,
+            hidden = name.startsWith(".")
+        )
+    }
+
+    private fun entryComparator(): Comparator<FileEntry> {
+        return Comparator { a, b ->
+            if (a.isDirectory != b.isDirectory) {
+                if (a.isDirectory) -1 else 1
+            } else {
+                when (sortMode) {
+                    SortMode.SIZE -> b.size.compareTo(a.size)
+                    SortMode.DATE -> b.lastModified.compareTo(a.lastModified)
+                    SortMode.NAME -> a.name.compareTo(b.name, ignoreCase = true)
+                }
+            }
         }
     }
 
-    override fun onFileLongClick(entry: FileEntry) {
-        if (!adapter.isSelectionMode()) {
-            adapter.setSelectionMode(true)
+    private fun onEntryClicked(entry: FileEntry) {
+        if (adapter.selectedCount() > 0) {
+            adapter.toggle(entry)
+            updateHeader()
+            return
         }
-        adapter.select(entry)
-        updateActionBar()
+        if (entry.isDirectory) enterDirectory(entry) else openFile(entry)
     }
 
-    @Deprecated("Utilisé par le bouton retour système")
-    override fun onBackPressed() {
-        onBackPressedDispatcher.onBackPressed()
+    private fun enterDirectory(entry: FileEntry) {
+        val tab = currentTab() ?: return
+        tab.stack.add(tab.dir)
+        tab.dir = entry.doc
+        tab.title = entry.name
+        tab.path = "${tab.path} / ${entry.name}"
+        searchQuery = null
+        loadCurrent()
+        pathText.text = tab.path
     }
 
-    private fun handleBack(): Boolean {
-        if (adapter.isSelectionMode()) {
-            adapter.setSelectionMode(false)
-            updateActionBar()
-            return true
+    private fun goUp() {
+        val tab = currentTab() ?: return
+        if (tab.stack.isEmpty()) return
+        val parent = tab.stack.removeAt(tab.stack.size - 1)
+        val segments = tab.path.split(" / ").filter { it.isNotEmpty() }
+        tab.path = if (segments.size > 1) {
+            segments.dropLast(1).joinToString(" / ")
+        } else {
+            segments.firstOrNull() ?: (parent.name ?: "")
         }
-        if (searchActive) {
-            searchActive = false
-            searchResults = emptyList()
-            refresh()
-            return true
-        }
-        if (history.size > 1) {
-            history.removeAt(history.size - 1)
-            refresh()
-            return true
-        }
-        return false
+        tab.dir = parent
+        tab.title = parent.name ?: getString(R.string.tab_default)
+        searchQuery = null
+        loadCurrent()
     }
 
-    // --------------------------------------------------------------- recherche
+    private fun pathOf(root: DocumentFile, child: DocumentFile): String {
+        val rootName = root.name ?: getString(R.string.tab_default)
+        val childName = child.name ?: ""
+        return if (childName.isEmpty() || childName == rootName) {
+            rootName
+        } else {
+            "$rootName / $childName"
+        }
+    }
 
-    private fun runSearch() {
-        val root = rootDocument
-        val query = searchInput.text.toString().trim().lowercase(Locale.FRANCE)
-        if (root == null || query.isEmpty()) return
+    private fun showEmpty(message: String?, withButton: Boolean) {
+        if (message == null) {
+            emptyView.visibility = View.GONE
+            recyclerView.visibility = View.VISIBLE
+            return
+        }
+        emptyView.visibility = View.VISIBLE
+        recyclerView.visibility = View.GONE
+        emptyText.text = message
+        btnOpenStorage.visibility = if (withButton) View.VISIBLE else View.GONE
+    }
 
-        statusText.visibility = View.VISIBLE
-        statusText.text = getString(R.string.searching)
+    // =====================================================================
+    // Onglets
+    // =====================================================================
+
+    private fun updateTabs() {
+        tabsContainer.removeAllViews()
+        tabs.forEachIndexed { index, tab ->
+            tabsContainer.addView(
+                makeChip(tab.title, index == activeTab) { switchTab(index) }
+            )
+        }
+        tabsContainer.addView(
+            makeChip(getString(R.string.tabs_add), false) { addTab() }
+        )
+    }
+
+    private fun makeChip(label: String, active: Boolean, onClick: () -> Unit): TextView {
+        val chip = TextView(this)
+        chip.text = label
+        chip.textSize = 13f
+        chip.typeface = Typeface.create(chip.typeface, Typeface.BOLD)
+        chip.setTextColor(
+            ContextCompat.getColor(this, if (active) R.color.text else R.color.muted)
+        )
+        chip.setBackgroundResource(
+            if (active) R.drawable.bg_chip_active else R.drawable.bg_chip
+        )
+        chip.setPadding(dp(12), dp(6), dp(12), dp(6))
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        params.marginEnd = dp(6)
+        chip.layoutParams = params
+        chip.isClickable = true
+        chip.setOnClickListener { onClick() }
+        return chip
+    }
+
+    private fun switchTab(index: Int) {
+        if (index !in tabs.indices) return
+        activeTab = index
+        searchQuery = null
+        loadCurrent()
+        updateTabs()
+    }
+
+    private fun addTab() {
+        val root = rootDir
+        if (root == null) {
+            openStorage()
+            return
+        }
+        val name = root.name ?: getString(R.string.tab_default)
+        tabs.add(
+            FolderTab(
+                id = System.currentTimeMillis(),
+                title = "Onglet ${tabs.size + 1}",
+                dir = root,
+                path = name
+            )
+        )
+        activeTab = tabs.size - 1
+        loadCurrent()
+        updateTabs()
+    }
+
+    // =====================================================================
+    // Recherche récursive
+    // =====================================================================
+
+    private fun askSearch() {
+        if (currentDir() == null) {
+            toastMsg(getString(R.string.msg_no_storage))
+            return
+        }
+        val input = EditText(this)
+        input.hint = getString(R.string.dialog_search_hint)
+        input.inputType = InputType.TYPE_CLASS_TEXT
+        input.setTextColor(ContextCompat.getColor(this, R.color.text))
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_search_title)
+            .setView(wrap(input))
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val query = input.text.toString().trim()
+                if (query.isNotEmpty()) startSearch(query)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun startSearch(query: String) {
+        val start = currentDir() ?: return
+        searchQuery = query
+        toastMsg(getString(R.string.msg_searching))
 
         Thread {
-            val results = mutableListOf<FileEntry>()
+            val results = ArrayList<FileEntry>()
+            val queue = ArrayDeque<DocumentFile>()
+            queue.addLast(start)
             var visited = 0
-            val stack = ArrayDeque<DocumentFile>()
-            stack.add(root)
-            while (stack.isNotEmpty() && results.size < SearchLimits.MAX_RESULTS) {
-                val folder = stack.removeLast()
+            var truncated = false
+
+            while (queue.isNotEmpty() && results.size < Limits.MAX_RESULTS) {
+                val current = queue.removeFirst()
                 visited++
-                if (visited > SearchLimits.MAX_FOLDERS_VISITED) break
+                if (visited > Limits.MAX_DIRECTORIES) break
+
                 val children = try {
-                    folder.listFiles()
-                } catch (_: Exception) {
+                    current.listFiles()
+                } catch (e: Exception) {
                     emptyArray<DocumentFile>()
                 }
+
                 for (child in children) {
-                    if (results.size >= SearchLimits.MAX_RESULTS) break
-                    val name = child.name ?: continue
-                    if (!showHidden && name.startsWith(".")) continue
-                    if (name.lowercase(Locale.FRANCE).contains(query)) {
-                        results.add(toEntry(child))
+                    val entry = toEntry(child)
+                    if (entry.name.contains(query, ignoreCase = true) &&
+                        (showHidden || !entry.hidden)
+                    ) {
+                        results.add(entry)
+                        if (results.size >= Limits.MAX_RESULTS) {
+                            truncated = true
+                            break
+                        }
                     }
-                    if (child.isDirectory) stack.add(child)
+                    if (entry.isDirectory) queue.addLast(entry.doc)
                 }
             }
-            val truncated = results.size >= SearchLimits.MAX_RESULTS
+
             runOnUiThread {
-                searchActive = true
-                searchResults = results.sortedWith(
-                    compareBy({ !it.isDirectory }, { it.name.lowercase(Locale.FRANCE) })
+                adapter.clearSelection()
+                adapter.submit(results)
+                pathText.text = getString(R.string.msg_results, results.size)
+                btnGoUp.visibility = View.GONE
+                if (results.isEmpty()) {
+                    showEmpty(getString(R.string.msg_results, 0), withButton = false)
+                } else {
+                    showEmpty(null, withButton = false)
+                }
+                updateHeader()
+                toastMsg(
+                    getString(
+                        if (truncated) R.string.msg_results_limit else R.string.msg_results,
+                        results.size
+                    )
                 )
-                statusText.visibility = View.VISIBLE
-                statusText.text = getString(
-                    if (truncated) R.string.search_results else R.string.search_results_ok,
-                    results.size
-                )
-                refresh()
             }
         }.start()
     }
 
-    // ------------------------------------------------------------- ouvrir fichier
+    // =====================================================================
+    // Presse-papiers, copie, déplacement
+    // =====================================================================
 
-    private fun openFile(entry: FileEntry) {
-        val uri = entry.document.uri
-        val mime = entry.mimeType ?: "*/*"
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, mime)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        try {
-            startActivity(intent)
-        } catch (_: Exception) {
-            toast(getString(R.string.msg_no_app))
-            showProperties(entry)
-        }
-    }
-
-    // --------------------------------------------------------------- propriétés
-
-    private fun showPropertiesSelection() {
+    private fun takeClipboard(mode: ClipboardMode) {
         val selected = adapter.selectedEntries()
         if (selected.isEmpty()) {
-            toast(getString(R.string.msg_select_first))
+            toastMsg(getString(R.string.msg_select_first))
             return
         }
-        showProperties(selected.first())
-    }
-
-    private fun showProperties(entry: FileEntry) {
-        val type = if (entry.isDirectory) {
-            getString(R.string.folder)
-        } else {
-            entry.mimeType ?: getString(R.string.file)
-        }
-        val size = if (entry.isDirectory) "—" else formatSize(entry.size)
-        val modified = if (entry.lastModified > 0) {
-            SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE)
-                .format(Date(entry.lastModified))
-        } else {
-            "—"
-        }
-        val text = buildString {
-            append(getString(R.string.prop_name)).append(" : ").append(entry.name).append("\n\n")
-            append(getString(R.string.prop_type)).append(" : ").append(type).append("\n\n")
-            append(getString(R.string.prop_size)).append(" : ").append(size).append("\n\n")
-            append(getString(R.string.prop_modified)).append(" : ").append(modified).append("\n\n")
-            append(getString(R.string.prop_uri)).append(" : ").append(entry.uriString)
-        }
-        val view = layoutInflater.inflate(R.layout.dialog_properties, null)
-        view.findViewById<TextView>(R.id.propertiesText).text = text
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.dialog_properties_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.close), null)
-            .show()
-    }
-
-    private fun formatSize(bytes: Long): String {
-        if (bytes < 0) return "—"
-        if (bytes < 1024) return "$bytes o"
-        val kb = bytes / 1024.0
-        if (kb < 1024) return String.format(Locale.FRANCE, "%.1f Ko", kb)
-        val mb = kb / 1024.0
-        if (mb < 1024) return String.format(Locale.FRANCE, "%.1f Mo", mb)
-        val gb = mb / 1024.0
-        return String.format(Locale.FRANCE, "%.2f Go", gb)
-    }
-
-    // --------------------------------------------------------------- création
-
-    private fun createFolder() {
-        val current = currentFolder()
-        if (current == null) {
-            toast(getString(R.string.empty_no_folder))
-            return
-        }
-        if (!current.canWrite()) {
-            toast(getString(R.string.msg_no_write))
-            return
-        }
-        showInputDialog(getString(R.string.dialog_new_folder_title), "") { name ->
-            val clean = name.trim()
-            if (clean.isEmpty() || clean.contains("/")) {
-                toast(getString(R.string.msg_invalid_name))
-                return@showInputDialog
-            }
-            val created = current.createDirectory(clean)
-            if (created != null) {
-                toast(getString(R.string.msg_folder_created))
-                refresh()
-            } else {
-                toast(getString(R.string.msg_name_exists))
-            }
-        }
-    }
-
-    // --------------------------------------------------------------- sélection
-
-    private fun copySelection(mode: ClipboardMode) {
-        val selected = adapter.selectedEntries()
-        if (selected.isEmpty()) {
-            toast(getString(R.string.msg_select_first))
-            return
-        }
-        clipboard = Clipboard(mode, selected.map { it.document })
-        toast(
+        clipboard = Clipboard(selected.map { it.doc }, mode)
+        adapter.clearSelection()
+        toastMsg(
             getString(
                 if (mode == ClipboardMode.COPY) R.string.msg_copied else R.string.msg_cut
             )
         )
-        adapter.setSelectionMode(false)
-        updateActionBar()
+        updateHeader()
     }
 
     private fun pasteClipboard() {
         val clip = clipboard
-        val dest = currentFolder()
-        if (clip == null || clip.items.isEmpty()) {
-            toast(getString(R.string.msg_nothing_to_paste))
+        if (clip == null) {
+            toastMsg(getString(R.string.msg_nothing_to_paste))
             return
         }
-        if (dest == null || !dest.canWrite()) {
-            toast(getString(R.string.msg_no_write))
+        val target = currentDir()
+        if (target == null) {
+            toastMsg(getString(R.string.msg_no_storage))
             return
         }
-        Thread {
-            var ok = true
-            for (source in clip.items) {
-                // Évite de coller un dossier dans lui-même.
-                if (isDescendantOf(source, dest)) {
-                    ok = false
-                    continue
-                }
-                val copied = copyDocument(source, dest)
-                if (copied == null) {
-                    ok = false
-                } else if (clip.mode == ClipboardMode.CUT) {
-                    source.delete()
-                }
+        if (!target.canWrite()) {
+            toastMsg(getString(R.string.msg_no_write))
+            return
+        }
+
+        var copied = 0
+        clip.entries.forEach { doc ->
+            val newDoc = copyDocument(doc, target)
+            if (newDoc != null) {
+                copied++
+                if (clip.mode == ClipboardMode.CUT) doc.delete()
             }
-            runOnUiThread {
-                if (clip.mode == ClipboardMode.CUT && ok) clipboard = null
-                toast(
-                    if (ok) getString(R.string.msg_pasted) else getString(R.string.msg_error)
-                )
-                refresh()
-            }
-        }.start()
+        }
+
+        if (clip.mode == ClipboardMode.CUT) clipboard = null
+        toastMsg(
+            getString(if (copied > 0) R.string.msg_pasted else R.string.msg_paste_failed)
+        )
+        loadCurrent()
     }
 
-    private fun isDescendantOf(ancestor: DocumentFile, candidate: DocumentFile): Boolean {
-        // DocumentFile n'expose pas le parent : on compare les URI.
-        // Le collage dans le même dossier est autorisé (copie avec suffixe).
-        return ancestor.uri == candidate.uri
-    }
-
-    private fun renameSelection() {
-        val selected = adapter.selectedEntries()
-        if (selected.isEmpty()) {
-            toast(getString(R.string.msg_select_first))
-            return
-        }
-        val entry = selected.first()
-        showInputDialog(getString(R.string.dialog_rename_title), entry.name) { name ->
-            val clean = name.trim()
-            if (clean.isEmpty() || clean.contains("/")) {
-                toast(getString(R.string.msg_invalid_name))
-                return@showInputDialog
-            }
-            val ok = entry.document.renameTo(clean)
-            if (ok) {
-                toast(getString(R.string.msg_renamed))
-                adapter.setSelectionMode(false)
-                refresh()
+    private fun copyDocument(source: DocumentFile, targetDir: DocumentFile): DocumentFile? {
+        return try {
+            val name = uniqueName(targetDir, source.name ?: "element")
+            if (source.isDirectory) {
+                val newDir = targetDir.createDirectory(name) ?: return null
+                source.listFiles().forEach { child -> copyDocument(child, newDir) }
+                newDir
             } else {
-                toast(getString(R.string.msg_name_exists))
+                val mime = source.type ?: "application/octet-stream"
+                val newFile = targetDir.createFile(mime, name) ?: return null
+                val input = contentResolver.openInputStream(source.uri)
+                val output = contentResolver.openOutputStream(newFile.uri)
+                if (input != null && output != null) {
+                    input.use { inputStream ->
+                        output.use { outputStream ->
+                            inputStream.copyTo(outputStream)
+                        }
+                    }
+                    newFile
+                } else {
+                    newFile.delete()
+                    null
+                }
             }
+        } catch (e: Exception) {
+            null
         }
     }
 
-    private fun deleteSelection() {
+    private fun uniqueName(dir: DocumentFile, wanted: String): String {
+        if (dir.findFile(wanted) == null) return wanted
+        val dot = wanted.lastIndexOf('.')
+        val base = if (dot > 0) wanted.substring(0, dot) else wanted
+        val extension = if (dot > 0) wanted.substring(dot) else ""
+        var index = 1
+        while (index < 1000) {
+            val candidate = "$base ($index)$extension"
+            if (dir.findFile(candidate) == null) return candidate
+            index++
+        }
+        return "$base (${System.currentTimeMillis()})$extension"
+    }
+
+    // =====================================================================
+    // Renommer, supprimer, propriétés
+    // =====================================================================
+
+    private fun askRename() {
+        val entry = adapter.selectedEntries().singleOrNull()
+        if (entry == null) {
+            toastMsg(getString(R.string.msg_select_first))
+            return
+        }
+        val input = EditText(this)
+        input.setText(entry.name)
+        input.setSelection(entry.name.length)
+        input.setTextColor(ContextCompat.getColor(this, R.color.text))
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_rename_title)
+            .setView(wrap(input))
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val newName = input.text.toString().trim()
+                when {
+                    newName.isEmpty() -> toastMsg(getString(R.string.msg_invalid_name))
+                    newName == entry.name -> Unit
+                    currentDir()?.findFile(newName) != null ->
+                        toastMsg(getString(R.string.msg_name_exists))
+                    entry.doc.renameTo(newName) -> {
+                        toastMsg(getString(R.string.msg_renamed))
+                        adapter.clearSelection()
+                        loadCurrent()
+                    }
+                    else -> toastMsg(getString(R.string.msg_rename_failed))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmDelete() {
         val selected = adapter.selectedEntries()
         if (selected.isEmpty()) {
-            toast(getString(R.string.msg_select_first))
+            toastMsg(getString(R.string.msg_select_first))
             return
         }
         val message = if (selected.size == 1) {
-            getString(R.string.dialog_delete_message, selected.first().name)
+            getString(R.string.dialog_delete_message, selected[0].name)
         } else {
             getString(R.string.dialog_delete_message_multi, selected.size)
         }
+
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.dialog_delete_title))
+            .setTitle(R.string.dialog_delete_title)
             .setMessage(message)
-            .setPositiveButton(getString(R.string.delete)) { _, _ ->
-                Thread {
-                    for (entry in selected) {
-                        entry.document.delete()
-                    }
-                    runOnUiThread {
-                        toast(getString(R.string.msg_deleted))
-                        adapter.setSelectionMode(false)
-                        refresh()
-                    }
-                }.start()
+            .setPositiveButton(R.string.action_delete) { _, _ ->
+                var deleted = 0
+                selected.forEach { if (it.doc.delete()) deleted++ }
+                toastMsg(
+                    getString(
+                        if (deleted == selected.size) R.string.msg_deleted
+                        else R.string.msg_delete_failed
+                    )
+                )
+                adapter.clearSelection()
+                loadCurrent()
             }
-            .setNegativeButton(getString(R.string.cancel), null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    // --------------------------------------------------------------- copie / déplacement
+    private fun showProperties(entry: FileEntry?) {
+        val target = entry ?: adapter.selectedEntries().firstOrNull()
+        if (target == null) {
+            toastMsg(getString(R.string.msg_select_first))
+            return
+        }
 
-    /** Copie récursive (repli par flux si le fournisseur ne sait pas copier). */
-    private fun copyDocument(source: DocumentFile, destParent: DocumentFile): DocumentFile? {
-        val name = source.name ?: return null
-        val unique = uniqueName(destParent, name)
-        return if (source.isDirectory) {
-            val newDir = destParent.createDirectory(unique) ?: return null
-            val children = try {
-                source.listFiles()
-            } catch (_: Exception) {
-                emptyArray<DocumentFile>()
-            }
-            for (child in children) {
-                copyDocument(child, newDir)
-            }
-            newDir
+        val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE)
+        val type = if (target.isDirectory) {
+            getString(R.string.folder_label)
         } else {
-            val mime = source.type ?: "application/octet-stream"
-            val newFile = destParent.createFile(mime, unique) ?: return null
-            copyStream(source, newFile)
-            newFile
+            target.doc.type ?: "—"
         }
-    }
-
-    private fun copyStream(source: DocumentFile, dest: DocumentFile): Boolean {
-        var input: InputStream? = null
-        var output: OutputStream? = null
-        return try {
-            input = contentResolver.openInputStream(source.uri)
-            output = contentResolver.openOutputStream(dest.uri)
-            if (input == null || output == null) return false
-            val buffer = ByteArray(8192)
-            while (true) {
-                val read = input.read(buffer)
-                if (read == -1) break
-                output.write(buffer, 0, read)
-            }
-            output.flush()
-            true
-        } catch (_: Exception) {
-            false
-        } finally {
-            try { input?.close() } catch (_: Exception) { }
-            try { output?.close() } catch (_: Exception) { }
+        val size = if (target.isDirectory) "—" else FileAdapter.formatSize(target.size)
+        val modified = if (target.lastModified > 0L) {
+            dateFormat.format(Date(target.lastModified))
+        } else {
+            "—"
         }
-    }
 
-    private fun uniqueName(parent: DocumentFile, base: String): String {
-        val existing = parent.listFiles().mapNotNull { it.name }.toSet()
-        if (!existing.contains(base)) return base
-        val dot = base.lastIndexOf('.')
-        val stem = if (dot > 0) base.substring(0, dot) else base
-        val ext = if (dot > 0) base.substring(dot) else ""
-        var i = 1
-        while (true) {
-            val candidate = "$stem ($i)$ext"
-            if (!existing.contains(candidate)) return candidate
-            i++
+        val rows = listOf(
+            getString(R.string.prop_name) to target.name,
+            getString(R.string.prop_type) to type,
+            getString(R.string.prop_size) to size,
+            getString(R.string.prop_modified) to modified,
+            getString(R.string.prop_uri) to target.doc.uri.toString()
+        )
+
+        val container = LinearLayout(this)
+        container.orientation = LinearLayout.VERTICAL
+        container.setPadding(dp(20), dp(8), dp(20), 0)
+
+        rows.forEach { row ->
+            val key = TextView(this)
+            key.text = row.first
+            key.textSize = 12f
+            key.setTextColor(ContextCompat.getColor(this, R.color.muted))
+
+            val value = TextView(this)
+            value.text = row.second
+            value.textSize = 13f
+            value.setTextColor(ContextCompat.getColor(this, R.color.text))
+            value.setPadding(0, dp(2), 0, dp(10))
+
+            container.addView(key)
+            container.addView(value)
         }
-    }
 
-    // --------------------------------------------------------------- divers
-
-    private fun showInputDialog(title: String, initial: String, onOk: (String) -> Unit) {
-        val view = layoutInflater.inflate(R.layout.dialog_input, null)
-        val input = view.findViewById<EditText>(R.id.dialogInput)
-        input.setText(initial)
-        input.setSelection(initial.length)
         AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(view)
-            .setPositiveButton(getString(R.string.ok)) { _, _ ->
-                onOk(input.text.toString())
-            }
-            .setNegativeButton(getString(R.string.cancel), null)
+            .setTitle(R.string.dialog_properties_title)
+            .setView(container)
+            .setPositiveButton(R.string.close, null)
             .show()
     }
 
-    private fun updateActionBar() {
-        val selection = adapter.selectedCount()
-        val hasSelection = adapter.isSelectionMode() && selection > 0
-        val hasClipboard = clipboard != null && !clipboard!!.items.isEmpty()
-        actionBar.visibility =
-            if (hasSelection || hasClipboard) View.VISIBLE else View.GONE
-        selectionLabel.text = getString(R.string.selected_count, selection)
-        btnPaste.isEnabled = hasClipboard && currentFolder()?.canWrite() == true
-        btnRename.isEnabled = selection == 1
-        btnProps.isEnabled = selection == 1
+    private fun openFile(entry: FileEntry) {
+        val intent = Intent(Intent.ACTION_VIEW)
+        intent.setDataAndType(entry.doc.uri, entry.doc.type ?: "*/*")
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            toastMsg(getString(R.string.msg_no_app))
+            showProperties(entry)
+        } catch (e: Exception) {
+            toastMsg(getString(R.string.msg_error))
+        }
     }
 
-    private fun toast(message: String) {
+    // =====================================================================
+    // Création de dossier
+    // =====================================================================
+
+    private fun askNewFolder() {
+        val dir = currentDir()
+        if (dir == null) {
+            openStorage()
+            return
+        }
+        if (!dir.canWrite()) {
+            toastMsg(getString(R.string.msg_no_write))
+            return
+        }
+
+        val input = EditText(this)
+        input.hint = getString(R.string.dialog_name_hint)
+        input.inputType = InputType.TYPE_CLASS_TEXT
+        input.setTextColor(ContextCompat.getColor(this, R.color.text))
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_new_folder_title)
+            .setView(wrap(input))
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val name = input.text.toString().trim()
+                when {
+                    name.isEmpty() -> toastMsg(getString(R.string.msg_invalid_name))
+                    dir.findFile(name) != null -> toastMsg(getString(R.string.msg_name_exists))
+                    dir.createDirectory(name) != null -> {
+                        toastMsg(getString(R.string.msg_folder_created))
+                        loadCurrent()
+                    }
+                    else -> toastMsg(getString(R.string.msg_create_failed))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    // =====================================================================
+    // Corbeille (dossier .corbeille à la racine du dossier autorisé)
+    // =====================================================================
+
+    private fun setupTools() {
+        btnEmptyTrash.setOnClickListener { emptyTrash() }
+        findViewById<TextView>(R.id.btnExtractApk).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.apk_manager)
+                .setMessage(
+                    "L'extraction des APK installés n'est pas possible sans root : " +
+                        "Android interdit la lecture de /data/app pour les autres applications.\n\n" +
+                        "Votre prototype prévoyait cette fonction ; elle est donc volontairement " +
+                        "absente plutôt que simulée."
+                )
+                .setPositiveButton(R.string.close, null)
+                .show()
+        }
+    }
+
+    private fun trashDirectory(): DocumentFile? {
+        val root = rootDir ?: return null
+        val existing = root.findFile(Limits.TRASH_DIR)
+        if (existing != null && existing.isDirectory) return existing
+        return root.createDirectory(Limits.TRASH_DIR)
+    }
+
+    private fun moveSelectionToTrash() {
+        val selected = adapter.selectedEntries()
+        if (selected.isEmpty()) {
+            toastMsg(getString(R.string.msg_select_first))
+            return
+        }
+        val trash = trashDirectory()
+        if (trash == null) {
+            toastMsg(getString(R.string.msg_trash_failed))
+            return
+        }
+
+        var moved = 0
+        selected.forEach { entry ->
+            val copy = copyDocument(entry.doc, trash)
+            if (copy != null) {
+                if (entry.doc.delete()) {
+                    moved++
+                } else {
+                    copy.delete()
+                }
+            }
+        }
+
+        toastMsg(
+            getString(if (moved > 0) R.string.msg_trashed else R.string.msg_trash_failed)
+        )
+        adapter.clearSelection()
+        loadCurrent()
+        refreshTrash()
+    }
+
+    private fun refreshTrash() {
+        val trash = rootDir?.findFile(Limits.TRASH_DIR)
+        val items = ArrayList<TrashEntry>()
+        if (trash != null && trash.isDirectory) {
+            try {
+                trash.listFiles().forEach { child ->
+                    items.add(
+                        TrashEntry(
+                            doc = child,
+                            name = child.name ?: "?",
+                            isDirectory = child.isDirectory,
+                            size = if (child.isDirectory) 0L else child.length()
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                // ignoré : corbeille illisible
+            }
+        }
+
+        trashAdapter.submit(items)
+        trashTitle.text = getString(R.string.trash_title, items.size)
+        trashEmptyText.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        btnEmptyTrash.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun restoreFromTrash(entry: TrashEntry) {
+        val target = rootDir
+        if (target == null) {
+            toastMsg(getString(R.string.msg_no_storage))
+            return
+        }
+        val restored = copyDocument(entry.doc, target)
+        if (restored != null && entry.doc.delete()) {
+            toastMsg(getString(R.string.msg_restored))
+            refreshTrash()
+            loadCurrent()
+        } else {
+            toastMsg(getString(R.string.msg_error))
+        }
+    }
+
+    private fun emptyTrash() {
+        val trash = rootDir?.findFile(Limits.TRASH_DIR) ?: return
+        try {
+            trash.listFiles().forEach { it.delete() }
+            toastMsg(getString(R.string.msg_trash_emptied))
+        } catch (e: Exception) {
+            toastMsg(getString(R.string.msg_error))
+        }
+        refreshTrash()
+    }
+
+    // =====================================================================
+    // Réseau
+    // =====================================================================
+
+    private fun setupNetwork() {
+        ipText.text = getString(R.string.ip_address, localIp())
+
+        findViewById<TextView>(R.id.btnFtp).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.ftp_title)
+                .setMessage(getString(R.string.ftp_unsupported, localIp()))
+                .setPositiveButton(R.string.close, null)
+                .show()
+        }
+    }
+
+    private fun localIp(): String {
+        return try {
+            NetworkInterface.getNetworkInterfaces().toList()
+                .flatMap { it.inetAddresses.toList() }
+                .filter { !it.isLoopbackAddress && it is Inet4Address }
+                .mapNotNull { it.hostAddress }
+                .firstOrNull { it.isNotEmpty() }
+                ?: getString(R.string.ip_unknown)
+        } catch (e: Exception) {
+            getString(R.string.ip_unknown)
+        }
+    }
+
+    // =====================================================================
+    // Retour système
+    // =====================================================================
+
+    private fun setupBackHandling() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    adapter.selectedCount() > 0 -> {
+                        adapter.clearSelection()
+                        updateHeader()
+                    }
+                    searchQuery != null -> {
+                        searchQuery = null
+                        loadCurrent()
+                    }
+                    section != Section.FILES -> showSection(Section.FILES)
+                    currentTab()?.stack?.isNotEmpty() == true -> goUp()
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+    }
+
+    // =====================================================================
+    // Utilitaires
+    // =====================================================================
+
+    private fun wrap(view: View): View {
+        val container = FrameLayout(this)
+        container.setPadding(dp(20), dp(8), dp(20), 0)
+        container.addView(view)
+        return container
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun toastMsg(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun toastMsg(resId: Int) {
+        toastMsg(getString(resId))
+    }
+
+    companion object {
+        private const val PREFS = "dsk_explorer"
+        private const val KEY_ROOT_URI = "root_uri"
     }
 }
