@@ -33,7 +33,7 @@
     </style>
 
     <!-- Étiquettes -->
-    <style name="Text.Title">
+    <style name="Text.Title" parent="">
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">17sp</item>
         <item name="android:textStyle">bold</item>
@@ -41,24 +41,24 @@
         <item name="android:ellipsize">end</item>
     </style>
 
-    <style name="Text.Body">
+    <style name="Text.Body" parent="">
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">14sp</item>
     </style>
 
-    <style name="Text.Muted">
+    <style name="Text.Muted" parent="">
         <item name="android:textColor">@color/muted</item>
         <item name="android:textSize">12sp</item>
     </style>
 
-    <style name="Text.CardTitle">
+    <style name="Text.CardTitle" parent="">
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <!-- Boutons -->
-    <style name="Button.Base">
+    <style name="Button.Base" parent="">
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">13sp</item>
         <item name="android:textStyle">bold</item>
