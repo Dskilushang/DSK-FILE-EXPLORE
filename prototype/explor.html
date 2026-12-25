@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSK Explorer — maquette de l'interface</title>
+<style>
+  :root{
+    --primary:#1565C0;
+    --primary-dark:#0D47A1;
+    --accent:#42A5F5;
+    --folder:#F9A825;
+    --file:#78909C;
+    --selected:#BBDEFB;
+    --text:#212121;
+    --text2:#616161;
+    --bg:#FAFAFA;
+    --surface:#FFFFFF;
+    --line:#E0E0E0;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:#ECEFF1;
+    font-family:'Roboto','Segoe UI',system-ui,-apple-system,sans-serif;
+    color:var(--text);
+    display:flex;flex-direction:column;align-items:center;
+    padding:24px 12px 48px;
+  }
+
+  /* ---------- bandeau d'avertissement ---------- */
+  .notice{
+    max-width:420px;width:100%;margin-bottom:16px;
+    background:#FFF8E1;border:1px solid #FFE082;border-radius:10px;
+    padding:12px 14px;font-size:14px;line-height:1.5;color:#5D4037;
+  }
+  .notice b{color:#3E2723}
+  .notice span{display:block;margin-top:6px;font-size:13px;color:#6D4C41}
+
+  /* ---------- cadre du téléphone ---------- */
+  .phone{
+    width:100%;max-width:392px;
+    height:720px;
+    background:var(--bg);
+    border-radius:26px;
+    box-shadow:0 18px 50px rgba(0,0,0,.28);
+    overflow:hidden;
+    display:flex;flex-direction:column;
+    position:relative;
+  }
+
+  /* ---------- barre d'application ---------- */
+  .appbar{
+    background:var(--primary);
+    color:#fff;
+    padding:12px 14px;
+    display:flex;align-items:center;gap:10px;
+    box-shadow:0 2px 6px rgba(0,0,0,.2);
+    flex-shrink:0;
+  }
+  .appbar .titles{flex:1;min-width:0}
+  .appbar .title{font-size:19px;font-weight:600;letter-spacing:.2px}
+  .appbar .subtitle{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .appbar button{
+    background:transparent;border:0;color:#fff;font-size:20px;
+    width:36px;height:36px;border-radius:50%;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .appbar button:hover{background:rgba(255,255,255,.18)}
+
+  /* barre de sélection */
+  .appbar.selecting{background:var(--primary-dark)}
+  .actions{
+    display:none;gap:2px;flex-wrap:nowrap;overflow-x:auto;
+  }
+  .appbar.selecting .actions{display:flex}
+  .appbar.selecting .titles{display:none}
+  .actions button{
+    width:auto;padding:0 8px;font-size:12px;border-radius:8px;
+    display:flex;flex-direction:column;align-items:center;gap:2px;height:44px;
+  }
+  .actions .ico{font-size:16px;line-height:1}
+
+  /* ---------- recherche ---------- */
+  .searchwrap{
+    padding:10px 12px;background:var(--surface);
+    border-bottom:1px solid var(--line);flex-shrink:0;
+  }
+  .searchbox{
+    display:flex;align-items:center;gap:8px;
+    background:#F1F3F4;border-radius:22px;padding:8px 14px;
+  }
+  .searchbox input{
+    border:0;background:transparent;outline:none;flex:1;
+    font-size:14px;font-family:inherit;color:var(--text);
+  }
+  .searchbox input::placeholder{color:#9E9E9E}
+  .searchbox .glass{color:#757575;font-size:15px}
+
+  /* ---------- fil d'ariane ---------- */
+  .path{
+    padding:8px 14px;font-size:12px;color:var(--text2);
+    background:var(--surface);border-bottom:1px solid var(--line);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;
+  }
+  .path b{color:var(--primary);font-weight:600}
+
+  /* ---------- liste ---------- */
+  .list{flex:1;overflow-y:auto;padding:6px 0 10px}
+  .row{
+    display:flex;align-items:center;gap:12px;
+    padding:11px 14px;cursor:pointer;
+    border-bottom:1px solid #F0F0F0;
+  }
+  .row:hover{background:#F5F7F9}
+  .row.selected{background:var(--selected)}
+  .row .icon{
+    width:38px;height:38px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .row .icon svg{width:34px;height:34px}
+  .row .meta{flex:1;min-width:0}
+  .row .name{
+    font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .row .sub{
+    font-size:12px;color:var(--text2);margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .row .check{
+    width:22px;height:22px;border-radius:50%;
+    border:2px solid #B0BEC5;flex-shrink:0;
+    display:none;align-items:center;justify-content:center;
+    font-size:13px;color:#fff;
+  }
+  body.selecting .row .check{display:flex}
+  .row.selected .check{background:var(--primary);border-color:var(--primary)}
+
+  /* ---------- état vide ---------- */
+  .empty{
+    flex:1;display:none;flex-direction:column;
+    align-items:center;justify-content:center;
+    padding:32px 28px;text-align:center;gap:18px;
+  }
+  .empty.show{display:flex}
+  .empty .big{font-size:54px;opacity:.35}
+  .empty p{font-size:14px;color:var(--text2);line-height:1.55;margin:0}
+  .btn-primary{
+    background:var(--primary);color:#fff;border:0;border-radius:24px;
+    padding:12px 26px;font-size:14px;font-weight:600;font-family:inherit;
+    cursor:pointer;box-shadow:0 3px 10px rgba(21,101,192,.35);
+  }
+  .btn-primary:hover{background:var(--primary-dark)}
+
+  /* ---------- menu déroulant ---------- */
+  .menu{
+    position:absolute;top:56px;right:10px;z-index:30;
+    background:var(--surface);border-radius:10px;min-width:236px;
+    box-shadow:0 8px 26px rgba(0,0,0,.24);
+    overflow:hidden;display:none;
+  }
+  .menu.show{display:block}
+  .menu button{
+    display:flex;align-items:center;gap:12px;width:100%;
+    background:transparent;border:0;text-align:left;
+    padding:13px 18px;font-size:14px;font-family:inherit;
+    color:var(--text);cursor:pointer;
+  }
+  .menu button:hover{background:#F1F3F4}
+  .menu .mi{width:20px;text-align:center;color:var(--text2)}
+  .menu .sep{height:1px;background:var(--line);margin:4px 0}
+  .menu .tick{margin-left:auto;color:var(--primary);font-size:14px}
+
+  /* ---------- boîte de dialogue ---------- */
+  .overlay{
+    position:absolute;inset:0;background:rgba(0,0,0,.45);
+    display:none;align-items:center;justify-content:center;z-index:40;padding:22px;
+  }
+  .overlay.show{display:flex}
+  .dialog{
+    background:var(--surface);border-radius:14px;width:100%;
+    padding:20px;box-shadow:0 12px 34px rgba(0,0,0,.3);
+  }
+  .dialog h3{margin:0 0 14px;font-size:17px;font-weight:600}
+  .dialog label{
+    display:block;font-size:12px;color:var(--text2);margin-bottom:5px;
+  }
+  .dialog input{
+    width:100%;padding:11px 12px;border:1px solid #BDBDBD;border-radius:8px;
+    font-size:14px;font-family:inherit;outline:none;color:var(--text);
+  }
+  .dialog input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(21,101,192,.14)}
+  .dialog .prop{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #F0F0F0;font-size:13px}
+  .dialog .prop:last-of-type{border-bottom:0}
+  .dialog .prop .k{color:var(--text2);width:132px;flex-shrink:0}
+  .dialog .prop .v{flex:1;word-break:break-word}
+  .dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  .dialog .foot button{
+    background:transparent;border:0;color:var(--primary);font-weight:600;
+    font-size:14px;font-family:inherit;padding:9px 14px;border-radius:8px;cursor:pointer;
+  }
+  .dialog .foot button:hover{background:rgba(21,101,192,.1)}
+
+  /* ---------- légende ---------- */
+  .legend{
+    max-width:420px;width:100%;margin-top:18px;background:var(--surface);
+    border-radius:12px;padding:16px 18px;font-size:13px;line-height:1.7;
+    color:var(--text2);box-shadow:0 2px 10px rgba(0,0,0,.08);
+  }
+  .legend h4{margin:0 0 10px;font-size:14px;color:var(--text)}
+  .legend code{
+    background:#F1F3F4;padding:1px 6px;border-radius:4px;
+    font-size:12px;color:#37474F;
+  }
+  .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+</style>
+</head>
+<body>
+
+<div class="notice">
+  <b>Maquette visuelle — pas l'application.</b>
+  Ce fichier HTML sert uniquement à <b>voir et comparer</b> l'interface de l'application Android.
+  Les lignes affichées sont illustratives : l'application réelle n'utilise aucune donnée fictive,
+  elle lit vos vrais fichiers sur le téléphone.
+  <span>À déposer dans le dossier <code>prototype/</code>. Il est exclu de la compilation Android.</span>
+</div>
+
+<div class="phone" id="phone">
+
+  <!-- BARRE D'APPLICATION -->
+  <div class="appbar" id="appbar">
+    <div class="titles">
+      <div class="title">DSK Explorer</div>
+      <div class="subtitle" id="subtitle">Aucun dossier ouvert</div>
+    </div>
+    <div class="actions">
+      <button onclick="toast('Copié dans le presse-papiers.')"><span class="ico">📋</span>Copier</button>
+      <button onclick="toast('Coupé — prêt à coller.')"><span class="ico">✂️</span>Couper</button>
+      <button onclick="toast('Collé.')"><span class="ico">📥</span>Coller</button>
+      <button onclick="openRename()"><span class="ico">✏️</span>Renommer</button>
+      <button onclick="toast('« … » sera supprimé définitivement.')"><span class="ico">🗑️</span>Supprimer</button>
+      <button onclick="openProps()"><span class="ico">ℹ️</span>Propriétés</button>
+    </div>
+    <button title="Tout sélectionner" onclick="selectAll()">☑</button>
+    <button title="Fermer la sélection" onclick="exitSelection()">✕</button>
+    <button title="Menu" id="menuBtn" onclick="toggleMenu(event)">⋮</button>
+  </div>
+
+  <!-- MENU -->
+  <div class="menu" id="menu">
+    <button onclick="openSearch()"><span class="mi">🔍</span>Rechercher</button>
+    <button onclick="openNewFolder()"><span class="mi">📁</span>Nouveau dossier</button>
+    <div class="sep"></div>
+    <button onclick="toggleHidden()">
+      <span class="mi">👁</span><span id="hiddenLabel">Afficher les fichiers cachés</span>
+      <span class="tick" id="hiddenTick" style="display:none">✓</span>
+    </button>
+    <div class="sep"></div>
+    <button onclick="openStorage()"><span class="mi">📂</span>Ouvrir le stockage</button>
+  </div>
+
+  <!-- RECHERCHE -->
+  <div class="searchwrap">
+    <div class="searchbox">
+      <span class="glass">🔍</span>
+      <input id="searchInput" placeholder="Rechercher dans le dossier…" oninput="filterRows()">
+      <span class="glass" style="cursor:pointer" onclick="clearSearch()">✕</span>
+    </div>
+  </div>
+
+  <!-- FIL D'ARIANE -->
+  <div class="path" id="path"><b>Stockage</b> / Téléchargements</div>
+
+  <!-- LISTE DES FICHIERS -->
+  <div class="list" id="list">
+    <div class="row" data-name="Documents" data-type="folder" data-size="—" data-date="22/12/2026 14:08" onclick="rowClick(this,event)">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="#F9A825"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
+      </div>
+      <div class="meta"><div class="name">Documents</div><div class="sub">Dossier</div></div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="row" data-name="Musique" data-type="folder" data-size="—" data-date="20/12/2026 09:31" onclick="rowClick(this,event)">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="#F9A825"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
+      </div>
+      <div class="meta"><div class="name">Musique</div><div class="sub">Dossier</div></div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="row" data-name="Photos" data-type="folder" data-size="—" data-date="19/12/2026 18:02" onclick="rowClick(this,event)">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="#F9A825"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
+      </div>
+      <div class="meta"><div class="name">Photos</div><div class="sub">Dossier</div></div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="row" data-name=".dossier_cache" data-type="folder" data-size="—" data-date="12/12/2026 07:45" data-hidden="1" onclick="rowClick(this,event)">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="#F9A825" opacity=".55"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>
+      </div>
+      <div class="meta"><div class="name">.dossier_cache</div><div class="sub">Dossier</div></div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="row" data-name="Rapport_2026.pdf" data-type="file" data-size="1,4 Mo" data-date="23/12/2026 11:20" onclick="rowClick(this,event)">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="#78909C"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2.5L18.5 9H14V4.5z"/></svg>
+      </div>
+      <div class="meta"><div class="name">Rapport_2026.pdf</div><div class="sub">1,4 Mo · 23/12/2026 11:20</div></div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="row" data-name="photo_plage.jpg" data-type="image" data-size="2,8 Mo" data-date="22/12/2026 16:44" onclick="rowClick(this,event)">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="#42A5F5"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg>
+      </div>
+      <div class="meta"><div class="name">photo_plage.jpg</div><div class="sub">2,8 Mo · 22/12/2026 16:44</div></div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="row" data-name="notes.txt" data-type="file" data-size="3,2 Ko" data-date="18/12/2026 08:10" onclick="rowClick(this,event)">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="#78909C"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2.5L18.5 9H14V4.5z"/></svg>
+      </div>
+      <div class="meta"><div class="name">notes.txt</div><div class="sub">3,2 Ko · 18/12/2026 08:10</div></div>
+      <div class="check">✓</div>
+    </div>
+
+    <div class="row" data-name="archive_sauvegarde.zip" data-type="file" data-size="48,7 Mo" data-date="10/12/2026 21:03" onclick="rowClick(this,event)">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="#78909C"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2.5L18.5 9H14V4.5z"/></svg>
+      </div>
+      <div class="meta"><div class="name">archive_sauvegarde.zip</div><div class="sub">48,7 Mo · 10/12/2026 21:03</div></div>
+      <div class="check">✓</div>
+    </div>
+  </div>
+
+  <!-- ÉTAT VIDE -->
+  <div class="empty" id="empty">
+    <div class="big">📂</div>
+    <p>Appuyez sur « Ouvrir le stockage » pour choisir un dossier à explorer.</p>
+    <button class="btn-primary" onclick="openStorage()">Ouvrir le stockage</button>
+  </div>
+
+  <!-- MENU / DIALOGUES -->
+  <div class="overlay" id="overlay" onclick="if(event.target===this)closeDialog()">
+    <div class="dialog" id="dialog"></div>
+  </div>
+
+</div>
+
+<!-- LÉGENDE -->
+<div class="legend">
+  <h4>Ce que cette maquette montre</h4>
+  <div><span class="sw" style="background:#1565C0"></span> Bleu principal <code>#1565C0</code></div>
+  <div><span class="sw" style="background:#0D47A1"></span> Bleu foncé (barre de sélection) <code>#0D47A1</code></div>
+  <div><span class="sw" style="background:#42A5F5"></span> Accent / images <code>#42A5F5</code></div>
+  <div><span class="sw" style="background:#F9A825"></span> Dossiers <code>#F9A825</code></div>
+  <div><span class="sw" style="background:#78909C"></span> Fichiers <code>#78909C</code></div>
+  <div><span class="sw" style="background:#BBDEFB"></span> Ligne sélectionnée <code>#BBDEFB</code></div>
+  <hr style="border:0;border-top:1px solid #E0E0E0;margin:10px 0">
+  <div><b>À essayer :</b> clic sur le menu ⋮, sur une ligne (sélection), sur la recherche, sur « Nouveau dossier ».</div>
+  <div style="margin-top:6px">Les libellés sont exactement ceux de <code>res/values/strings.xml</code> de l'application Android.</div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   Maquette interactive — aucune donnée utilisée par l'application
+   ------------------------------------------------------------------ */
+let hiddenVisible = false;
+let selecting = false;
+
+const $ = id => document.getElementById(id);
+
+function toast(msg){
+  const d = $('dialog');
+  $('overlay').classList.add('show');
+  d.innerHTML = `
+    <h3>${msg}</h3>
+    <div class="foot"><button onclick="closeDialog()">Fermer</button></div>`;
+}
+
+function closeDialog(){ $('overlay').classList.remove('show'); }
+
+function toggleMenu(e){
+  e.stopPropagation();
+  $('menu').classList.toggle('show');
+}
+document.addEventListener('click', () => $('menu').classList.remove('show'));
+
+/* ---- sélection ---- */
+function rowClick(row, event){
+  if(selecting){
+    row.classList.toggle('selected');
+    updateSelection();
+  } else {
+    const type = row.dataset.type;
+    if(type === 'folder'){ openFolder(row.dataset.name); }
+    else { openProps(row); }
+  }
+}
+/* appui long = entrer en mode sélection (souris : clic droit) */
+$('list').addEventListener('contextmenu', e => {
+  const row = e.target.closest('.row');
+  if(!row) return;
+  e.preventDefault();
+  selecting = true;
+  document.body.classList.add('selecting');
+  $('appbar').classList.add('selecting');
+  row.classList.add('selected');
+  updateSelection();
+});
+/* appui long tactile */
+let pressTimer;
+$('list').addEventListener('touchstart', e => {
+  const row = e.target.closest('.row');
+  if(!row) return;
+  pressTimer = setTimeout(() => {
+    selecting = true;
+    document.body.classList.add('selecting');
+    $('appbar').classList.add('selecting');
+    row.classList.add('selected');
+    updateSelection();
+  }, 480);
+}, {passive:true});
+$('list').addEventListener('touchend', () => clearTimeout(pressTimer));
+$('list').addEventListener('touchmove', () => clearTimeout(pressTimer));
+
+function updateSelection(){
+  const n = document.querySelectorAll('.row.selected').length;
+  if(n === 0){ exitSelection(); return; }
+  $('subtitle').textContent = `${n} sélectionné(s)`;
+}
+function exitSelection(){
+  selecting = false;
+  document.body.classList.remove('selecting');
+  $('appbar').classList.remove('selecting');
+  document.querySelectorAll('.row.selected').forEach(r => r.classList.remove('selected'));
+  updateSubtitle();
+}
+function selectAll(){
+  selecting = true;
+  document.body.classList.add('selecting');
+  $('appbar').classList.add('selecting');
+  document.querySelectorAll('.row').forEach(r => {
+    if(r.style.display !== 'none') r.classList.add('selected');
+  });
+  updateSelection();
+}
+function updateSubtitle(){
+  const n = document.querySelectorAll('.row').length;
+  $('subtitle').textContent = `Stockage interne · ${n} élément(s)`;
+}
+
+/* ---- navigation ---- */
+function openFolder(name){
+  $('path').innerHTML = `<b>Stockage</b> / Téléchargements / ${name}`;
+  toast(`Ouverture du dossier « ${name} » — dans l'application Android, la vraie liste de vos fichiers s'affiche.`);
+  $('list').querySelectorAll('.row').forEach(r => r.style.opacity = .35);
+}
+
+/* ---- fichiers cachés ---- */
+function toggleHidden(){
+  hiddenVisible = !hiddenVisible;
+  document.querySelectorAll('[data-hidden]').forEach(r => {
+    r.style.display = hiddenVisible ? 'flex' : 'none';
+  });
+  $('hiddenLabel').textContent = hiddenVisible
+    ? 'Masquer les fichiers cachés' : 'Afficher les fichiers cachés';
+  $('hiddenTick').style.display = hiddenVisible ? 'inline' : 'none';
+  $('menu').classList.remove('show');
+}
+
+/* ---- recherche ---- */
+function openSearch(){
+  $('menu').classList.remove('show');
+  $('searchInput').focus();
+}
+function filterRows(){
+  const q = $('searchInput').value.trim().toLowerCase();
+  let n = 0;
+  document.querySelectorAll('.row').forEach(r => {
+    const ok = !q || r.dataset.name.toLowerCase().includes(q);
+    const hiddenBlocked = r.hasAttribute('data-hidden') && !hiddenVisible;
+    r.style.display = (ok && !hiddenBlocked) ? 'flex' : 'none';
+    if(ok && !hiddenBlocked) n++;
+  });
+  $('subtitle').textContent = q ? `${n} résultat(s)` : `Stockage interne · ${n} élément(s)`;
+}
+function clearSearch(){ $('searchInput').value = ''; filterRows(); }
+
+/* ---- stockage ---- */
+function openStorage(){
+  $('menu').classList.remove('show');
+  $('empty').classList.add('show');
+  $('list').style.display = 'none';
+  $('subtitle').textContent = 'Aucun dossier ouvert';
+  $('path').innerHTML = '<b>Stockage</b>';
+  toast('Dans l\'application Android, le sélecteur de dossier d\'Android s\'ouvre ici (Storage Access Framework).');
+}
+
+/* ---- dialogues ---- */
+function openNewFolder(){
+  $('menu').classList.remove('show');
+  $('dialog').innerHTML = `
+    <h3>Nouveau dossier</h3>
+    <label>Nom</label>
+    <input id="dlgName" placeholder="Nom" value="Nouveau dossier">
+    <div class="foot">
+      <button onclick="closeDialog()">Annuler</button>
+      <button onclick="closeDialog();toast('Dossier créé.')">OK</button>
+    </div>`;
+  $('overlay').classList.add('show');
+  $('dlgName').select();
+}
+
+function openRename(){
+  const row = document.querySelector('.row.selected');
+  $('dialog').innerHTML = `
+    <h3>Renommer</h3>
+    <label>Nom</label>
+    <input id="dlgName" value="${row ? row.dataset.name : ''}">
+    <div class="foot">
+      <button onclick="closeDialog()">Annuler</button>
+      <button onclick="closeDialog();toast('Renommé.')">OK</button>
+    </div>`;
+  $('overlay').classList.add('show');
+  $('dlgName').select();
+}
+
+function openProps(row){
+  const r = row || document.querySelector('.row.selected') || document.querySelector('.row');
+  const type = r.dataset.type === 'folder' ? 'Dossier' : (r.dataset.type === 'image' ? 'Image' : 'Fichier');
+  $('dialog').innerHTML = `
+    <h3>Propriétés</h3>
+    <div class="prop"><span class="k">Nom</span><span class="v">${r.dataset.name}</span></div>
+    <div class="prop"><span class="k">Type</span><span class="v">${type}</span></div>
+    <div class="prop"><span class="k">Taille</span><span class="v">${r.dataset.size}</span></div>
+    <div class="prop"><span class="k">Dernière modification</span><span class="v">${r.dataset.date}</span></div>
+    <div class="prop"><span class="k">Emplacement</span><span class="v">content://com.android.externalstorage.documents/tree/primary%3ADownload</span></div>
+    <div class="foot"><button onclick="closeDialog()">Fermer</button></div>`;
+  $('overlay').classList.add('show');
+}
+
+/* état initial */
+updateSubtitle();
+</script>
+</body>
+</html>
