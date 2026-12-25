@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DSK Explorer</string>
+
+    <string name="open_storage">Ouvrir le stockage</string>
+    <string name="search">Rechercher</string>
+    <string name="search_hint">Rechercher dans le dossier…</string>
+    <string name="new_folder">Nouveau dossier</string>
+    <string name="show_hidden">Afficher les fichiers cachés</string>
+    <string name="hide_hidden">Masquer les fichiers cachés</string>
+    <string name="copy">Copier</string>
+    <string name="cut">Couper</string>
+    <string name="paste">Coller</string>
+    <string name="rename">Renommer</string>
+    <string name="delete">Supprimer</string>
+    <string name="properties">Propriétés</string>
+    <string name="select_all">Tout sélectionner</string>
+    <string name="cancel">Annuler</string>
+    <string name="ok">OK</string>
+    <string name="close">Fermer</string>
+
+    <string name="empty_no_folder">Appuyez sur « Ouvrir le stockage » pour choisir un dossier à explorer.</string>
+    <string name="empty_folder">Dossier vide.</string>
+    <string name="empty_search">Aucun résultat.</string>
+    <string name="folder">Dossier</string>
+    <string name="file">Fichier</string>
+    <string name="selected_count">%1$d sélectionné(s)</string>
+    <string name="searching">Recherche en cours…</string>
+    <string name="search_results">%1$d résultat(s) — limite de 300 atteinte</string>
+    <string name="search_results_ok">%1$d résultat(s)</string>
+
+    <string name="dialog_new_folder_title">Nouveau dossier</string>
+    <string name="dialog_rename_title">Renommer</string>
+    <string name="dialog_name_hint">Nom</string>
+    <string name="dialog_delete_title">Supprimer définitivement ?</string>
+    <string name="dialog_delete_message">« %1$s » sera supprimé définitivement. Cette action est irréversible.</string>
+    <string name="dialog_delete_message_multi">%1$d élément(s) seront supprimés définitivement. Cette action est irréversible.</string>
+    <string name="dialog_properties_title">Propriétés</string>
+    <string name="prop_name">Nom</string>
+    <string name="prop_type">Type</string>
+    <string name="prop_size">Taille</string>
+    <string name="prop_modified">Dernière modification</string>
+    <string name="prop_uri">Emplacement</string>
+
+    <string name="msg_folder_created">Dossier créé.</string>
+    <string name="msg_renamed">Renommé.</string>
+    <string name="msg_deleted">Supprimé.</string>
+    <string name="msg_copied">Copié dans le presse-papiers.</string>
+    <string name="msg_cut">Coupé — prêt à coller.</string>
+    <string name="msg_pasted">Collé.</string>
+    <string name="msg_no_app">Aucune application ne peut ouvrir ce fichier. Affichage des propriétés.</string>
+    <string name="msg_error">Une erreur est survenue.</string>
+    <string name="msg_invalid_name">Nom invalide.</string>
+    <string name="msg_name_exists">Un élément porte déjà ce nom.</string>
+    <string name="msg_no_write">Dossier en lecture seule.</string>
+    <string name="msg_nothing_to_paste">Presse-papiers vide.</string>
+    <string name="msg_permission_lost">Autorisation perdue. Choisissez à nouveau le dossier.</string>
+    <string name="msg_select_first">Sélectionnez d’abord un élément.</string>
+</resources>
