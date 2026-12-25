@@ -105,6 +105,31 @@ README.md
 
 Le fichier `.github/workflows/android-ci.yml` compile l'APK de debug à chaque push et pull request. Après l'exécution du workflow, l'APK est disponible dans les **Artifacts** de GitHub Actions sous le nom `dsk-explorer-debug-apk`.
 
+État actuel : **build vert**, APK de 4,7 Mo produit.
+
+### Télécharger l'APK
+
+1. Onglet **Actions** du dépôt
+2. Dernier run « Android CI » marqué d'une coche verte
+3. Section **Artifacts** en bas de la page
+4. Télécharger **`dsk-explorer-debug-apk`** (fichier ZIP contenant `app-debug.apk`)
+5. Décompresser, transférer sur le téléphone, installer (autoriser les sources inconnues)
+
+## Permissions utilisées
+
+**Aucune.** L'application ne déclare pas la moindre permission dans `AndroidManifest.xml`.
+
+| Permission refusée volontairement | Pourquoi |
+|---|---|
+| `MANAGE_EXTERNAL_STORAGE` | Permission sensible : revue Google Play obligatoire, contraire à la règle « aucune permission large de stockage ». |
+| `READ_/WRITE_EXTERNAL_STORAGE` | Inutiles avec le Storage Access Framework, ignorées depuis Android 13. |
+| `INTERNET`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` | À ajouter seulement le jour où le serveur FTP sera implémenté. Déclarer une permission inutilisée est une mauvaise pratique. |
+| `REQUEST_INSTALL_PACKAGES`, `QUERY_ALL_PACKAGES` | Servent à installer ou lister des applications, pas à extraire des APK (impossible sans root). |
+
+Le Storage Access Framework donne accès **exactement** au dossier choisi par l'utilisateur, sans aucune permission.
+
+Une application **Capacitor** (HTML dans une WebView) n'a pas été retenue : elle contredit l'exigence « aucune WebView » et remplacerait le code Kotlin natif.
+
 ## Premier lancement
 
 1. Appuyez sur **Ouvrir le stockage**.
