@@ -41,6 +41,48 @@ L'APK de debug sera généré ici :
 app/build/outputs/apk/debug/app-debug.apk
 ```
 
+## Mettre le projet sur GitHub
+
+Le projet doit être déposé **en entier**, jamais fichier par fichier. Le fichier `MainActivity.kt` seul ne suffit pas : il se trouve dans `app/src/main/java/com/dsk/explorer/` et a besoin de tout le projet autour de lui.
+
+1. Créez un dépôt **vide** sur GitHub.
+2. Ouvrez ce dossier sur votre ordinateur (le dossier qui contient `app/`, `gradle/`, `settings.gradle.kts`).
+3. Depuis ce dossier, exécutez :
+
+```bash
+git init
+git add .
+git commit -m "DSK Explorer : explorateur de fichiers Android natif"
+git branch -M main
+git remote add origin https://github.com/VOTRE_COMPTE/VOTRE_DEPOT.git
+git push -u origin main
+```
+
+Remplacez `VOTRE_COMPTE` et `VOTRE_DEPOT` par vos vraies valeurs GitHub.
+
+### À vérifier après l'envoi
+
+À la racine du dépôt, vous devez voir **directement** :
+
+```text
+app/
+gradle/
+.github/
+settings.gradle.kts
+build.gradle.kts
+gradle.properties
+gradlew
+gradlew.bat
+README.md
+```
+
+⚠️ **Erreurs à éviter :**
+
+- déposer `MainActivity.kt` seul à la racine ;
+- créer un second dossier `dsk-explorer/` **à l'intérieur** du dépôt (structure `dsk-explorer/dsk-explorer/app/` = faux) ;
+- oublier les fichiers cachés `.github/` et `.gitignore` ;
+- envoyer le dossier `app/build/` ou `.gradle/` (inutiles, déjà ignorés par `.gitignore`).
+
 ## Compilation automatique sur GitHub
 
 Le fichier `.github/workflows/android-ci.yml` compile l'APK de debug à chaque push et pull request. Après l'exécution du workflow, l'APK est disponible dans les **Artifacts** de GitHub Actions sous le nom `dsk-explorer-debug-apk`.
