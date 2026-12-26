@@ -155,4 +155,14 @@
     <string name="all_files_grant">Activer l\'accès complet</string>
     <string name="all_files_open">Explorer tout le stockage</string>
     <string name="msg_all_files_refused">Accès complet refusé. Le mode dossier reste disponible.</string>
+
+    <!-- Aide au premier lancement -->
+    <string name="access_title">Accès aux fichiers</string>
+    <string name="access_message">Comment voulez-vous accéder à vos fichiers ?\n\n• « Accès complet » : tout le stockage, comme EX File Explorer (réglage Android à activer).\n• « Choisir un dossier » : seulement le dossier sélectionné, sans aucune permission.</string>
+    <string name="access_full">Accès complet</string>
+    <string name="access_folder">Choisir un dossier</string>
+    <string name="access_later">Plus tard</string>
+    <string name="test_folder">Créer un dossier de test</string>
+    <string name="msg_test_created">Dossier Test_DSK prêt pour vos essais</string>
+    <string name="trash_count_message">%1$d élément(s) seront supprimés définitivement de la corbeille.</string>
 </resources>

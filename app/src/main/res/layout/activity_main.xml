@@ -482,6 +482,15 @@
                         android:nestedScrollingEnabled="false" />
 
                     <TextView
+                        android:id="@+id/btnTestFolder"
+                        style="@style/Button.Base"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginStart="8dp"
+                        android:text="@string/test_folder" />
+
+                    <TextView
                         android:id="@+id/btnEmptyTrash"
                         style="@style/Button.Danger"
                         android:layout_width="wrap_content"
