@@ -121,18 +121,38 @@ Le fichier `.github/workflows/android-ci.yml` compile l'APK de debug à chaque p
 4. Télécharger **`dsk-explorer-debug-apk`** (fichier ZIP contenant `app-debug.apk`)
 5. Décompresser, transférer sur le téléphone, installer (autoriser les sources inconnues)
 
-## Permissions utilisées
+## Permissions et modes d'accès
 
-**Aucune.** L'application ne déclare pas la moindre permission dans `AndroidManifest.xml`.
+L'application propose **deux modes**, comme les gestionnaires de fichiers professionnels.
 
-| Permission refusée volontairement | Pourquoi |
+### Mode 1 — Dossier autorisé (par défaut, aucune permission)
+
+L'utilisateur choisit un dossier avec le sélecteur Android (Storage Access Framework).
+L'application n'accède qu'à ce dossier et à ses sous-dossiers. Aucune permission n'est demandée.
+
+### Mode 2 — Accès à tous les fichiers (optionnel)
+
+L'utilisateur active lui-même **« Accès à tous les fichiers »** depuis les réglages Android
+(Accueil → carte « Accès à tous les fichiers » → bouton). C'est le mécanisme qu'utilise
+EX File Explorer.
+
+| Permission | Rôle |
 |---|---|
-| `MANAGE_EXTERNAL_STORAGE` | Permission sensible : revue Google Play obligatoire, contraire à la règle « aucune permission large de stockage ». |
-| `READ_/WRITE_EXTERNAL_STORAGE` | Inutiles avec le Storage Access Framework, ignorées depuis Android 13. |
-| `INTERNET`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE` | À ajouter seulement le jour où le serveur FTP sera implémenté. Déclarer une permission inutilisée est une mauvaise pratique. |
-| `REQUEST_INSTALL_PACKAGES`, `QUERY_ALL_PACKAGES` | Servent à installer ou lister des applications, pas à extraire des APK (impossible sans root). |
+| `MANAGE_EXTERNAL_STORAGE` | Mode 2 uniquement : voir tout `/storage/emulated/0` sans choisir de dossier |
+| `READ_EXTERNAL_STORAGE` (`maxSdkVersion 32`) | Android 9 et moins : lecture du stockage |
+| `WRITE_EXTERNAL_STORAGE` (`maxSdkVersion 29`) | Android 10 et moins : écriture du stockage |
 
-Le Storage Access Framework donne accès **exactement** au dossier choisi par l'utilisateur, sans aucune permission.
+**Conséquences du mode 2 :**
+
+- Rien n'est automatique : Android ouvre un écran de réglage et l'utilisateur décide.
+- En installation directe (APK), aucune restriction.
+- Sur Google Play, `MANAGE_EXTERNAL_STORAGE` est une **permission sensible** : formulaire de
+  justification obligatoire. Un gestionnaire de fichiers est un cas légitime, mais la revue
+  reste manuelle.
+- Même avec cette permission, Android **interdit toujours** l'accès à `/data/data` des autres
+  applications et à `/system` : seul le root le permet.
+- Le `FileProvider` (`authorities = <applicationId>.fileprovider`) sert à ouvrir un fichier
+  trouvé en mode 2 : Android refuse les URI `file://` entre applications.
 
 Une application **Capacitor** (HTML dans une WebView) n'a pas été retenue : elle contredit l'exigence « aucune WebView » et remplacerait le code Kotlin natif.
 
