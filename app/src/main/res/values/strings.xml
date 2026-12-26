@@ -147,4 +147,12 @@
 
     <string name="msg_not_available">%1$s n\'est pas encore disponible dans cette version.</string>
     <string name="msg_scan_category">Analyse du dossier en cours…</string>
+
+    <!-- Mode accès complet -->
+    <string name="all_files_title">Accès à tous les fichiers</string>
+    <string name="all_files_granted">Activé : tout le stockage est visible, sans choisir de dossier.</string>
+    <string name="all_files_not_granted">Désactivé : l\'application n\'accède qu\'au dossier choisi.</string>
+    <string name="all_files_grant">Activer l\'accès complet</string>
+    <string name="all_files_open">Explorer tout le stockage</string>
+    <string name="msg_all_files_refused">Accès complet refusé. Le mode dossier reste disponible.</string>
 </resources>

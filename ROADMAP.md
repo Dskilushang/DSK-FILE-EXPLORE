@@ -18,6 +18,7 @@ Trois catégories : **fait**, **faisable** (je peux le coder), **impossible** (t
 | Copier / couper / coller / renommer / supprimer / propriétés | ✅ |
 | Onglets de dossiers | ✅ |
 | Thème sombre | ✅ |
+| Accès à tout le stockage (mode 2) | ✅ `MANAGE_EXTERNAL_STORAGE` volontaire |
 
 ## Faisable — je peux le coder
 
@@ -40,7 +41,7 @@ Trois catégories : **fait**, **faisable** (je peux le coder), **impossible** (t
 | Fonction EX | Pourquoi |
 |---|---|
 | Explorateur **root** (`/`, `/system`, `/data`) | Android interdit l'accès hors stockage partagé |
-| Extraction des **APK installés** | `/data/app` illisible pour une app normale |
+| Extraction des **APK installés** | Possible sur beaucoup d'appareils avec `QUERY_ALL_PACKAGES` + `sourceDir`, mais non garanti et restreint par Play. Non implémenté ici. |
 | Nettoyage profond des données des autres apps | Isolation applicative (sandbox) |
 | Lecteur Cloud (Drive, OneDrive) | Nécessite OAuth + SDK de chaque service, pas seulement du code local |
 
@@ -51,6 +52,10 @@ Même avec toutes les permissions demandées précédemment (`MANAGE_EXTERNAL_ST
 - lire `/data/data` des autres applications ;
 - lire le cache interne des autres applications ;
 - remplacer la restauration d'un vrai service système.
+
+**Nuance importante** : le mode « Accès à tous les fichiers » (`MANAGE_EXTERNAL_STORAGE`) est
+maintenant intégré. Il débloque l'exploration de tout `/storage/emulated/0` sans sélecteur de
+dossier. Il ne débloque **pas** `/system`, `/data/data` ni les APK : cela exige le root.
 
 Ces limites sont celles d'Android, pas celles du code.
 
