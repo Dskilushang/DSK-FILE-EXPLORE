@@ -1,0 +1,64 @@
+name: Build BT-Guardian APK
+
+# Compilation automatique de l'APK Android à chaque push sur la branche main.
+# L'APK généré est publié en tant qu'artifact « BT-Guardian-APK ».
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: BT-Guardian/android_app
+
+    steps:
+      - name: Checkout du dépôt
+        uses: actions/checkout@v5
+
+      - name: Configuration du JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Le SDK Android est préinstallé sur les runners ubuntu-latest
+      # (ANDROID_HOME défini, licences acceptées). On le vérifie.
+      - name: Vérification du SDK Android
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
+
+      - name: Rendre gradlew exécutable
+        run: chmod +x ./gradlew
+
+      # Les erreurs sont réémises avec le préfixe ::error:: pour apparaître
+      # dans les annotations GitHub (lisibles même si les logs sont tronqués).
+      - name: Compiler l'APK de debug
+        shell: bash
+        run: |
+          set +e
+          ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            MATCHES=$(grep -E "^e: |error:|FAILURE:|Caused by:|What went wrong|Could not|A problem occurred" build.log | head -30)
+            if [ -z "$MATCHES" ]; then
+              MATCHES=$(tail -40 build.log)
+            fi
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::$line"
+            done <<< "$MATCHES"
+          fi
+          exit $STATUS
+
+      - name: Publier l'APK en artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BT-Guardian-APK
+          path: BT-Guardian/android_app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
