@@ -41,7 +41,7 @@ Trois catégories : **fait**, **faisable** (je peux le coder), **impossible** (t
 | Fonction EX | Pourquoi |
 |---|---|
 | Explorateur **root** (`/`, `/system`, `/data`) | Android interdit l'accès hors stockage partagé |
-| Extraction des **APK installés** | Possible sur beaucoup d'appareils avec `QUERY_ALL_PACKAGES` + `sourceDir`, mais non garanti et restreint par Play. Non implémenté ici. |
+| Extraction des **APK installés** | Possible partiellement : `QUERY_ALL_PACKAGES` + `applicationInfo.sourceDir` **et** `splitSourceDirs` (APK divisés). Non garanti selon les ROM, restreint par Play. Non implémenté ici. |
 | Nettoyage profond des données des autres apps | Isolation applicative (sandbox) |
 | Lecteur Cloud (Drive, OneDrive) | Nécessite OAuth + SDK de chaque service, pas seulement du code local |
 

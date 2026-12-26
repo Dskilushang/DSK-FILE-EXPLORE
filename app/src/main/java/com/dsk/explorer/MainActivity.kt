@@ -142,6 +142,10 @@ class MainActivity : AppCompatActivity() {
         refreshStorage()
         refreshTrash()
 
+        if (rootDir == null && !isAllFilesGranted()) {
+            showAccessChoice()
+        }
+
     }
 
     override fun onStart() {
@@ -1390,6 +1394,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupTools() {
         btnEmptyTrash.setOnClickListener { emptyTrash() }
+        findViewById<TextView>(R.id.btnTestFolder).setOnClickListener { createTestFolder() }
         findViewById<TextView>(R.id.btnExtractApk).setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle(R.string.apk_manager)
@@ -1402,6 +1407,46 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton(R.string.close, null)
                 .show()
         }
+    }
+
+    /** Crée un dossier Test_DSK pour essayer sans risque sur de vrais fichiers. */
+    private fun createTestFolder() {
+        val root = rootDir
+        if (root == null) {
+            toastMsg(getString(R.string.msg_no_storage))
+            return
+        }
+        val folder = root.findFile(TEST_FOLDER) ?: root.createDirectory(TEST_FOLDER)
+        if (folder == null) {
+            toastMsg(getString(R.string.msg_create_failed))
+            return
+        }
+        toastMsg(getString(R.string.msg_test_created))
+
+        tabs.clear()
+        tabs.add(
+            FolderTab(
+                id = 0L,
+                title = folder.name ?: TEST_FOLDER,
+                dir = folder,
+                path = (root.name ?: "") + " / " + (folder.name ?: TEST_FOLDER)
+            )
+        )
+        activeTab = 0
+        showSection(Section.FILES)
+        loadCurrent()
+        updateTabs()
+    }
+
+    /** Premier lancement : proposer explicitement les deux modes d'accès. */
+    private fun showAccessChoice() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.access_title)
+            .setMessage(R.string.access_message)
+            .setPositiveButton(R.string.access_full) { _, _ -> requestAllFiles() }
+            .setNeutralButton(R.string.access_folder) { _, _ -> openStorage() }
+            .setNegativeButton(R.string.access_later, null)
+            .show()
     }
 
     private fun trashDirectory(): DocumentFile? {
@@ -1486,6 +1531,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun emptyTrash() {
+        val trash = rootDir?.findFile(Limits.TRASH_DIR) ?: return
+        val count = try {
+            trash.listFiles().size
+        } catch (e: Exception) {
+            0
+        }
+        if (count == 0) {
+            toastMsg(getString(R.string.trash_empty))
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.empty_trash)
+            .setMessage(getString(R.string.trash_count_message, count))
+            .setPositiveButton(R.string.action_delete) { _, _ -> performEmptyTrash() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun performEmptyTrash() {
         val trash = rootDir?.findFile(Limits.TRASH_DIR) ?: return
         try {
             trash.listFiles().forEach { it.delete() }
@@ -1576,5 +1641,6 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val PREFS = "dsk_explorer"
         private const val KEY_ROOT_URI = "root_uri"
+        private const val TEST_FOLDER = "Test_DSK"
     }
 }
