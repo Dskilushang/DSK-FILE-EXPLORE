@@ -1,13 +1,17 @@
 package com.dsk.explorer
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
+import android.provider.Settings
 import android.text.InputType
 import android.view.View
 import android.widget.EditText
@@ -21,10 +25,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.text.SimpleDateFormat
@@ -67,6 +73,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var storagePercent: TextView
     private lateinit var analyserCard: View
     private lateinit var categoryList: RecyclerView
+    private lateinit var btnAllFiles: TextView
+    private lateinit var allFilesState: TextView
     private lateinit var homePathText: TextView
 
     private lateinit var tabsContainer: LinearLayout
@@ -105,6 +113,15 @@ class MainActivity : AppCompatActivity() {
             if (uri != null) onTreeChosen(uri)
         }
 
+    private val storagePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                openAllFiles()
+            } else {
+                toastMsg(getString(R.string.msg_all_files_refused))
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -130,6 +147,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         refreshStorage()
+        refreshAllFilesState()
     }
 
     // =====================================================================
@@ -163,6 +181,8 @@ class MainActivity : AppCompatActivity() {
         storagePercent = findViewById(R.id.storagePercent)
         analyserCard = findViewById(R.id.analyserCard)
         categoryList = findViewById(R.id.categoryList)
+        btnAllFiles = findViewById(R.id.btnAllFiles)
+        allFilesState = findViewById(R.id.allFilesState)
         homePathText = findViewById(R.id.homePathText)
 
         tabsContainer = findViewById(R.id.tabsContainer)
@@ -374,10 +394,90 @@ class MainActivity : AppCompatActivity() {
     // Accueil
     // =====================================================================
 
+    // =====================================================================
+    // Mode « Accès à tous les fichiers » (comme EX File Explorer)
+    // =====================================================================
+
+    private fun isAllFilesGranted(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    private fun refreshAllFilesState() {
+        val granted = isAllFilesGranted()
+        allFilesState.text = getString(
+            if (granted) R.string.all_files_granted else R.string.all_files_not_granted
+        )
+        btnAllFiles.text = getString(
+            if (granted) R.string.all_files_open else R.string.all_files_grant
+        )
+    }
+
+    private fun requestAllFiles() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val direct = Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:" + packageName)
+            )
+            try {
+                startActivity(direct)
+            } catch (e: Exception) {
+                try {
+                    startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                } catch (e2: Exception) {
+                    toastMsg(getString(R.string.msg_error))
+                }
+            }
+        } else {
+            storagePermissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+    }
+
+    /** Ouvre tout le stockage partagé, sans passer par le sélecteur de dossier. */
+    private fun openAllFiles() {
+        if (!isAllFilesGranted()) {
+            refreshAllFilesState()
+            requestAllFiles()
+            return
+        }
+
+        val rootFile = Environment.getExternalStorageDirectory()
+        if (rootFile == null || !rootFile.canRead()) {
+            toastMsg(getString(R.string.msg_error))
+            return
+        }
+
+        val root = DocumentFile.fromFile(rootFile)
+        rootDir = root
+        prefs.edit().putString(KEY_ROOT_URI, "file://" + rootFile.absolutePath).apply()
+
+        val name = root.name ?: getString(R.string.tab_default)
+        tabs.clear()
+        tabs.add(FolderTab(id = 0L, title = name, dir = root, path = name))
+        activeTab = 0
+        clipboard = null
+        searchQuery = null
+
+        showSection(Section.FILES)
+        loadCurrent()
+        updateTabs()
+        refreshAllFilesState()
+    }
+
     private fun setupHome() {
         findViewById<TextView>(R.id.homeOpenStorage).setOnClickListener { openStorage() }
         findViewById<View>(R.id.storageCard).setOnClickListener { openRoot() }
         analyserCard.setOnClickListener { showStorageAnalysis() }
+
+        btnAllFiles.setOnClickListener {
+            if (isAllFilesGranted()) openAllFiles() else requestAllFiles()
+        }
 
         categoryList.layoutManager = GridLayoutManager(this, 4)
         categoryList.adapter = CategoryAdapter(buildCategories()) { item ->
@@ -666,6 +766,22 @@ class MainActivity : AppCompatActivity() {
         val uri = try {
             Uri.parse(saved)
         } catch (e: Exception) {
+            return
+        }
+
+        if (uri.scheme == "file") {
+            // Racine ouverte en mode « Accès à tous les fichiers ».
+            if (!isAllFilesGranted()) return
+            val path = uri.path ?: return
+            val file = File(path)
+            if (!file.exists() || !file.canRead()) return
+            val dir = DocumentFile.fromFile(file)
+            rootDir = dir
+            val name = dir.name ?: getString(R.string.tab_default)
+            tabs.clear()
+            tabs.add(FolderTab(id = 0L, title = name, dir = dir, path = name))
+            activeTab = 0
+            homePathText.text = name
             return
         }
 
@@ -1199,8 +1315,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openFile(entry: FileEntry) {
+        val rawUri = entry.doc.uri
+        val uri = if (rawUri.scheme == "file") {
+            val path = rawUri.path
+            if (path == null) {
+                toastMsg(getString(R.string.msg_error))
+                return
+            }
+            try {
+                FileProvider.getUriForFile(this, packageName + ".fileprovider", File(path))
+            } catch (e: Exception) {
+                toastMsg(getString(R.string.msg_error))
+                return
+            }
+        } else {
+            rawUri
+        }
+
         val intent = Intent(Intent.ACTION_VIEW)
-        intent.setDataAndType(entry.doc.uri, entry.doc.type ?: "*/*")
+        intent.setDataAndType(uri, entry.doc.type ?: "*/*")
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try {
             startActivity(intent)

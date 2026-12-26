@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Stockage partagé : /storage/emulated/0 -->
+    <external-path name="external" path="." />
+    <!-- Racine du système de fichiers (mode accès complet) -->
+    <root-path name="root" path="/" />
+</paths>

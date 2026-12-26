@@ -2,7 +2,25 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Aucune permission de stockage large : l'accès passe par le Storage Access Framework. -->
+    <!--
+      Mode 1 (par défaut) : Storage Access Framework.
+      Aucune permission n'est nécessaire, l'utilisateur choisit un dossier.
+
+      Mode 2 (optionnel) : « Accès à tous les fichiers », que l'utilisateur
+      active lui-même dans les réglages Android. C'est ce que font les
+      gestionnaires de fichiers comme EX File Explorer.
+    -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <!-- Anciens Android (9 et moins) : permissions classiques à l'exécution. -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
 
     <!-- Permet de trouver les applications capables d'ouvrir un fichier (Android 11+). -->
     <queries>
@@ -29,6 +47,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          Nécessaire pour ouvrir un fichier lorsque l'accès complet est activé :
+          Android interdit les URI file:// entre applications.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 
